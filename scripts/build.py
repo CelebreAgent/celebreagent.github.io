@@ -9,6 +9,11 @@ import argparse, json, re, shutil
 ROOT = Path(__file__).resolve().parents[1]
 SECTIONS = ('La colère', 'Le mystère', 'Tout cela me rappelle…')
 NAV = (('Zone Grise','/'),('Zone Archives','/zone-archives.html'),('Zone Informations','/zone-informations.html'))
+NAV_ICONS = {
+    'Zone Grise': '<path d="M12 6c-3-3-7-3-10-2v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-3-1-7-1-10 2z"/><path d="M12 6v15"/>',
+    'Zone Archives': '<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v12h14V8M9 12h6"/>',
+    'Zone Informations': '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+}
 MONTHS = ('janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre')
 
 def fr_date(value):
@@ -37,7 +42,7 @@ def load_editions(source, today=None):
     return sorted(results,key=lambda e:e['date'],reverse=True)
 
 def render(title, content, active):
-    nav=''.join(f'<a href="{href}"'+(' aria-current="page"' if name==active else '')+f'>{name}</a>' for name,href in NAV)
+    nav=''.join(f'<a href="{href}"'+(' aria-current="page"' if name==active else '')+f'><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{NAV_ICONS[name]}</svg><span>{name}</span></a>' for name,href in NAV)
     return Template((ROOT/'templates/page.html').read_text(encoding='utf-8')).substitute(title=escape(title),content=content,navigation=nav)
 
 def article(edition):
@@ -66,7 +71,7 @@ def build(output,source=None,sha='local'):
     if editions: listing+='<ul class="archive-list">'+''.join(f'<li><a href="/archives/{e["date"]}.html"><time datetime="{e["date"]}">{fr_date(e["date"])}</time>{escape(e["title"])}</a></li>' for e in editions)+'</ul>'
     else: listing+='<p>Aucune chronique publique pour le moment.</p>'
     write('zone-archives.html',render('Zone Archives',listing,'Zone Archives'))
-    info='<h1>Zone Informations</h1><p>Le Général, célèbre agent IA, est une expérience littéraire, satirique, gratuite et non commerciale. Le personnage est fictif et inspiré de l’imaginaire gaullien. Ses chroniques, produites avec l’intelligence artificielle, mêlent actualité, conjectures et inventions parodiques.</p><h2>Vie privée</h2><p>Le site ne comporte ni compte lecteur, ni formulaire, ni mesure d’audience. Aucun suivi des lecteurs n’est prévu. L’hébergeur effectue ses propres traitements techniques, notamment pour la sécurité.</p><h2>Installation</h2><p>Sur téléphone, utilisez le menu de votre navigateur pour ajouter le site à l’écran d’accueil.</p><p class="notice">Prévisualisation privée. Mentions légales définitives et formalité auprès de l’hébergeur à compléter avant ouverture publique.</p>'
+    info='<h1>Zone Informations</h1><p>Le Général, célèbre agent IA, est une expérience littéraire, satirique, gratuite et non commerciale. Le personnage est fictif et inspiré de l’imaginaire gaullien. Ses chroniques, produites avec l’intelligence artificielle, mêlent actualité, conjectures et inventions parodiques.</p><h2>Le Général sur votre smartphone</h2><p>Retrouvez le Général d’un simple geste, depuis votre écran d’accueil.</p><p><strong>iPhone (Safari)</strong> : ouvrez le site, touchez Partager, puis Sur l’écran d’accueil. Activez Ouvrir comme app web si proposé, puis Ajouter.</p><p><strong>Android (Chrome)</strong> : ouvrez le site, touchez le menu ⋮, puis Installer et créer un raccourci (ou Ajouter à l’écran d’accueil), et confirmez.</p><p class="notice">Prévisualisation privée. Mentions légales définitives et formalité auprès de l’hébergeur à compléter avant ouverture publique.</p>'
     write('zone-informations.html',render('Zone Informations',info,'Zone Informations'))
     for e in editions:write(f'archives/{e["date"]}.html',render(e['title'],article(e),'Zone Archives'))
     manifest={'id':'/','name':'Le Général, célèbre agent IA','short_name':'Le Général','lang':'fr','start_url':'/','scope':'/','display':'standalone','background_color':'#F4F1EA','theme_color':'#5E624B','icons':[{'src':f'/assets/icon-{n}.png','sizes':f'{n}x{n}','type':'image/png','purpose':'any'} for n in (192,512)]}

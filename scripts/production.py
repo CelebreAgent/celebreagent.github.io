@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from urllib.error import HTTPError
 from urllib.parse import quote
 import argparse, json, os, re, subprocess, time
-from scripts.build import ROOT, load_editions
+from scripts.build import ROOT, load_editions, article
 from scripts.prepare import Blocked, need, iso, read_ledger
 from scripts.public_candidate import build_candidate
 from scripts.release_check import verify_served, fetch_public, ORIGIN
@@ -89,10 +89,7 @@ def served_equals(folder, sha, days, fetch=fetch_public):
 
 
 def previous_verified(existing, published, rows, approval, fetch=fetch_public):
-    """N'autoriser une nouvelle publication que depuis un état public connu.
-    Si code/mentions ont changé depuis le dernier déploiement, échec fermé ;
-    une procédure de migration de version revue est alors nécessaire.
-    """
+    """Vérifier la release et les discours déjà servis, indépendamment de leur habillage."""
     if not published:
         for path in ('release.json','index.html'):
             try:fetch(path)
@@ -100,14 +97,23 @@ def previous_verified(existing, published, rows, approval, fetch=fetch_public):
             except OSError:raise Blocked('état public initial incertain') from None
             else:raise Blocked('site public préexistant ; rapprochement requis')
         return
+    days=sorted(published,reverse=True)
     try:rel=json.loads(fetch('release.json'))
     except (ValueError,OSError):raise Blocked('version précédente inaccessible') from None
-    sha=rel.get('sha');need(isinstance(sha,str) and sha in {rows[d][25] for d in published},'SHA public précédent inconnu')
-    with TemporaryDirectory(dir=ROOT,prefix='previous-') as tmp:
-        source=Path(tmp)/'input';source.mkdir();out=Path(tmp)/'output'
-        for d in published:write_edition(source,existing[d])
-        days=candidate(out,source,sha,approval)
-        verify_served(out,sha,days,fetch)
+    sha=rel.get('sha');need(isinstance(sha,str) and re.fullmatch(r'[a-f0-9]{40}',sha),'SHA public précédent invalide')
+    need(rel=={'sha':sha,'latest':days[0],'count':len(days),'preview':False},'release précédente divergente')
+    anchor=rows[days[0]][25]
+    need(isinstance(anchor,str) and re.fullmatch(r'[a-f0-9]{40}',anchor),'SHA de dernière publication invalide')
+    if sha!=anchor:
+        # Un SHA d'habillage peut être postérieur au SHA de publication enregistré.
+        if git('rev-parse','--is-shallow-repository')=='true':git('fetch','--unshallow','--no-tags','origin','main')
+        git('merge-base','--is-ancestor',anchor,sha)
+        git('merge-base','--is-ancestor',sha,head())
+    for path,day in [('index.html',days[0])]+[(f'archives/{d}.html',d) for d in days]:
+        page=fetch(path).decode('utf-8');expected=article(existing[day])
+        need(page.count('<article>')==1 and page.count('</article>')==1 and expected in page,'discours public précédent divergent : '+path)
+    listing=fetch('zone-archives.html').decode('utf-8')
+    need(re.findall(r'href="/archives/(\d{4}-\d{2}-\d{2})\.html"',listing)==days,'archives publiques précédentes divergentes')
 
 
 def publication_values(raw, day, sha, now):
@@ -183,7 +189,7 @@ def run(phase,day):
     days=candidate(ROOT/'site',source,sha,approval)
     if phase=='build':
         if served_equals(ROOT/'site',sha,days):out('deploy','false');print('Version déjà servie : clôture seulement.');return
-        need(day not in published,'édition clôturée mais version publique divergente')
+        if day in published:need(set(existing)==published and day==max(published),'actualisation réservée à la dernière édition, sans édition en attente')
         previous_verified(existing,published,rows,approval);out('deploy','true');print('Version candidate et état précédent vérifiés.');return
     # La preuve réelle est répétée dans le job de clôture ; aucun jeton écriture avant elle.
     for attempt in range(6):
@@ -192,6 +198,9 @@ def run(phase,day):
         time.sleep(10)
     remote_head(sha)
     need(snapshot(read_token)==(rows,raw,docs),'archives ou registre modifiés pendant le contrôle ; clôture suspendue')
+    if day in published:
+        need(set(existing)==published and day==max(published),'actualisation de présentation incohérente')
+        print('Présentation actualisée et vérifiée : '+sha+' ; registre LGH05 inchangé.');return
     token=get_token(production=True,write=True)
     def read():return read_values(token)[1]
     def write(body):

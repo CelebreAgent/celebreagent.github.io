@@ -29,9 +29,8 @@ def build_candidate(output, source, sha, approval):
         if p.name=='zone-informations.html':
             old='<p class="notice">Prévisualisation privée. Mentions légales définitives et formalité auprès de l’hébergeur à compléter avant ouverture publique.</p>'
             need(old in text,'gabarit mentions légales inattendu')
-            notice='<h2>Mentions légales</h2><p>Éditeur non professionnel. Hébergeur : '+escape(approval['host_name'])+', '+escape(approval['host_address'])+'.</p><p>Droit de réponse : '+escape(approval['reply_channel'])+'.</p>'
+            notice='<p class="site-note">Éditeur non professionnel. Aucun compte lecteur ni mesure d’audience. Hébergement : '+escape(approval['host_name'])+', '+escape(approval['host_address'])+'. Droit de réponse auprès de l’hébergeur. <a href="https://docs.github.com/fr/site-policy" rel="noreferrer">CGU et confidentialité de GitHub</a>.</p>'
             text=text.replace(old,notice)
-            text=text.replace('L’hébergeur effectue ses propres traitements techniques, notamment pour la sécurité.', 'GitHub conserve les adresses IP des visiteurs à des fins de sécurité. Consultez sa déclaration générale de confidentialité sur docs.github.com.')
         p.write_text(text,encoding='utf-8')
     p=output/'release.json';release=json.loads(p.read_text());release['preview']=False;p.write_text(json.dumps(release),encoding='utf-8')
     (output/'robots.txt').write_text('User-agent: *\nAllow: /\n',encoding='utf-8')

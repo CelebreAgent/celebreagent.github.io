@@ -8,6 +8,7 @@ import argparse, json, re
 from scripts.prepare import need, Blocked, iso
 
 ORIGIN = 'https://celebreagent.github.io'
+POLICY = 'https://docs.github.com/fr/site-policy'
 BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manifest.webmanifest','release.json','robots.txt','.nojekyll','service-worker.js','assets/general.css','assets/general.webp','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/pwa.js'}
 
 class Links(HTMLParser):
@@ -20,6 +21,7 @@ class Links(HTMLParser):
         if tag=='nav': self.in_nav=True
         for k in ('href','src','action','poster'):
             if k in a:
+                if a[k]==POLICY:need(tag=='a' and k=='href','ressource tierce interdite')
                 self.links.append(a[k]);
                 if tag=='a' and k=='href' and self.in_nav:self.nav.append(a[k])
     def handle_endtag(self,tag):
@@ -45,6 +47,7 @@ def inspect_site(folder,sha,dates,preview=True):
         need(parser.nav==['/','/zone-archives.html','/zone-informations.html'],'navigation inattendue')
         need(('content="noindex, nofollow"' in page)==preview,'indexation inattendue')
         for link in parser.links:
+            if link==POLICY and path=='zone-informations.html':continue
             u=urlsplit(link)
             need(not u.scheme and not u.netloc and not u.query and ('\\' not in link),'lien externe ou invalide')
             if not u.path:continue

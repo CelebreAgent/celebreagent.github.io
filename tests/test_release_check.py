@@ -29,6 +29,15 @@ class ReleaseTest(unittest.TestCase):
         a=self.approval();a['lgh10_closed']=False
         build_candidate(self.out,self.src,SHA,a)
         self.assertNotIn('Prévisualisation privée',(self.out/'zone-informations.html').read_text())
+    def test_public_information_and_icons(self):
+        build_candidate(self.out,self.src,SHA,self.approval())
+        page=(self.out/'zone-informations.html').read_text()
+        for needle in ('iPhone (Safari)','Android (Chrome)','Sur l’écran d’accueil','CGU et confidentialité de GitHub'):
+            self.assertIn(needle,page)
+        self.assertNotIn('adresses IP',page);self.assertEqual(page.count('class="nav-icon"'),3)
+        self.assertNotIn('Mentions légales',page)
+        p=self.out/'index.html';p.write_text(p.read_text().replace('href="/assets/general.css"','href="https://docs.github.com/fr/site-policy"'))
+        self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
     def test_public_candidate_blocked(self):
         for k in ('opening_approved','rights_checked'):
             a=self.approval();a[k]=False;self.assertRaises(Blocked,build_candidate,self.out,self.src,SHA,a)

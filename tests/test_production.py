@@ -72,6 +72,24 @@ class ProductionTest(unittest.TestCase):
             self.assertTrue(served_equals(out,SHA,days,fetch));self.assertFalse(served_equals(out,SHA,days,lambda name:b'other'))
             r=raw()[1];r[2]='Publié';r[25]=SHA
             previous_verified({DAY:E},{DAY},{DAY:r},APPROVAL,fetch)
+    def test_previous_allows_presentation_only(self):
+        with TemporaryDirectory(dir=ROOT) as td:
+            p=Path(td);src=p/'input';src.mkdir();write_edition(src,E);out=p/'output';candidate(out,src,SHA,APPROVAL)
+            r=raw()[1];r[2]='Publié';r[25]=SHA
+            def fetch(name):
+                b=(out/name).read_bytes()
+                return b.replace(b'Zone Informations',b'Informations') if name.endswith('.html') else b
+            previous_verified({DAY:E},{DAY},{DAY:r},APPROVAL,fetch)
+            self.assertRaises(Blocked,previous_verified,{DAY:E},{DAY},{DAY:r},APPROVAL,lambda name:fetch(name).replace(b'mot ',b'modification ') if name=='index.html' else fetch(name))
+    def test_refresh_never_writes_ledger(self):
+        from scripts.production import run
+        r=raw();r[1][2]='Publié';r[1][25]='b'*40;report={'founder_status':True,'legal':'Validé','eligible':False}
+        with TemporaryDirectory(dir=ROOT) as td:
+            root=Path(td);source=root/'editions';source.mkdir();write_edition(source,E)
+            with patch('scripts.production.ROOT',root),patch('scripts.production.gate',return_value=APPROVAL),patch('scripts.production.head',return_value=SHA),patch('scripts.production.remote_head'),patch('scripts.production.snapshot',return_value=({DAY:r[1]},r,{DAY:(E,report)})),patch('scripts.production.get_token',return_value='read-token') as token,patch('scripts.production.candidate',return_value=[DAY]),patch('scripts.production.served_equals',return_value=True),patch.dict(os.environ,{'GITHUB_SHA':SHA,'LGH_EXPECTED_SHA':SHA},clear=True):
+                with redirect_stdout(io.StringIO()):run('close',DAY)
+                token.assert_called_once_with(production=True)
+        self.assertEqual(r[1][25],'b'*40)
     def test_read_only_no_write(self):
         self.assertRaises(Blocked,get_token,False,True)
     def test_production_token_scope_and_gate(self):
