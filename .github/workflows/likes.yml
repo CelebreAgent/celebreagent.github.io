@@ -1,0 +1,34 @@
+name: Service de likes LGH
+on:
+  issues:
+    types: [opened]
+permissions: {}
+concurrency:
+  group: lgh-likes
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: >-
+      github.repository_id == '1493072900' &&
+      github.repository_owner_id == '367923940' &&
+      github.actor_id == '367923940' &&
+      github.event.sender.id == 367923940 &&
+      github.ref == 'refs/heads/main' &&
+      github.event.issue.title == 'LGH-LIKES'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node likes/test.mjs
+      - name: Installer le compteur sur Cloudflare
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.LGH_CF_ACCOUNT_ID }}
+          CF_TOKEN: ${{ secrets.LGH_CF_API_TOKEN }}
+        run: bash likes/deploy.sh
