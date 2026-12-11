@@ -29,3 +29,11 @@ python -m unittest discover -s tests -v
 ```
 
 Le contrôle distant ne produit que des états et décomptes. La préparation d'une édition via `stage_private` reste une fonction locale testée, non exposée par le workflow. La chaîne de déploiement, la vérification publique du SHA et la clôture LGH05 ne sont pas encore installées. L'ouverture publique demeure subordonnée à LGH.10, aux validations et à l'autorisation du fondateur. Le site généré reste une prévisualisation `noindex`, sans contrôle d'accès intrinsèque, à ne pas héberger publiquement.
+
+## LGH07 : répétition de publication et contrôle de version
+
+`python -m scripts.rehearse --sha SHA` répète deux éditions fictives, contrôle l'idempotence, le maintien des archives, le SHA, les dates, les liens locaux et les fichiers attendus. Les données sont temporaires et détruites à la fin ; aucune archive réelle n'est écrite ni aucun artefact téléchargé. Le workflow privé existant exécute cette répétition avant la lecture Drive, sans changer l'identité OIDC autorisée.
+
+`scripts/public_candidate.py` prépare une compilation candidate à partir d'éditions déjà approuvées et d'une décision d'ouverture explicite incluant LGH.10, droits des ressources, mentions de l'hébergeur et canal du droit de réponse. Ses tests utilisent uniquement des valeurs fictives ; il n'est pas appelé par un workflow. Le dictionnaire d'autorisation n'est pas en lui-même une preuve de décision humaine. `scripts/release_check.py` vérifie la liste exacte des fichiers, le SHA et les archives, et fournit une fonction de vérification HTTP après déploiement autorisé, par comparaison des empreintes des fichiers réellement servis sur l'URL LGH fixe. Les tests simulent les réponses HTTP ; aucun site public n'est interrogé.
+
+La chaîne de production reste désactivée. Restent à mettre en place : conservation des éditions approuvées et rapprochement avec les publications précédentes, vérification des décisions privées, workflow Pages avec autorisation d'ouverture, identité fédérée distincte pour le workflow public, clôture LGH05 après contrôle HTTP et stratégie de reprise. Aucun droit d'écriture Google ni déploiement n'est accordé par ce paquet. Ne pas activer GitHub Pages avant LGH.10 et autorisation expresse du fondateur.

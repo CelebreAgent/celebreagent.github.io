@@ -1,0 +1,39 @@
+import json, unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from scripts.build import ROOT, build
+from scripts.release_check import inspect_site, verify_served, Blocked
+from scripts.rehearse import rehearse
+from scripts.public_candidate import build_candidate
+
+SHA='a'*40
+class ReleaseTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp=TemporaryDirectory(dir=ROOT);self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name);self.src=self.root/'input';self.src.mkdir();self.out=self.root/'output'
+        self.day='2020-01-01';(self.src/(self.day+'.json')).write_text(json.dumps({'date':self.day,'title':'Fictif','movements':[['mot '*140] for _ in range(3)]}))
+        build(self.out,self.src,SHA)
+    def check(self):return inspect_site(self.out,SHA,[self.day])
+    def test_valid(self):self.assertIn('archives/'+self.day+'.html',self.check())
+    def test_extra_file(self):
+        (self.out/'secret.txt').write_text('fixture');self.assertRaises(Blocked,self.check)
+    def test_wrong_sha(self):self.assertRaises(Blocked,inspect_site,self.out,'b'*40,[self.day])
+    def test_external_link(self):
+        p=self.out/'index.html';p.write_text(p.read_text().replace('href="/assets/general.css"','href="https://example.org/"'));self.assertRaises(Blocked,self.check)
+    def test_missing_archive(self):
+        (self.out/f'archives/{self.day}.html').unlink();self.assertRaises(Blocked,self.check)
+    def test_rehearsal(self):rehearse(SHA)
+    def approval(self):
+        return {'opening_approved':True,'lgh10_closed':True,'rights_checked':True,'host_name':'Hébergeur fictif','host_address':'Adresse fictive','reply_channel':'Canal fictif','approved_dates':[self.day]}
+    def test_public_candidate_blocked(self):
+        a=self.approval();a['lgh10_closed']=False;self.assertRaises(Blocked,build_candidate,self.out,self.src,SHA,a)
+    def test_public_candidate_verify_simulated(self):
+        build_candidate(self.out,self.src,SHA,self.approval())
+        fetch=lambda path:(self.out/path).read_bytes()
+        self.assertTrue(verify_served(self.out,SHA,[self.day],fetch)['verified'])
+        self.assertRaises(Blocked,verify_served,self.out,SHA,[self.day],lambda path: b'wrong' if path=='release.json' else fetch(path))
+    def test_public_date_gate(self):
+        a=self.approval();a['approved_dates']=[];self.assertRaises(Blocked,build_candidate,self.out,self.src,SHA,a)
+    def test_preview_not_public(self):self.assertRaises(Blocked,verify_served,self.out,SHA,[self.day],lambda path: self.fail('network'))
+
+if __name__=='__main__':unittest.main()

@@ -1,0 +1,82 @@
+"""LGH07 : contrôle de la compilation et de la version servie, sans écriture distante."""
+from hashlib import sha256
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import build_opener, HTTPRedirectHandler, Request
+import argparse, json, re
+from scripts.prepare import need, Blocked, iso
+
+ORIGIN = 'https://celebreagent.github.io'
+BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manifest.webmanifest','release.json','robots.txt','.nojekyll','service-worker.js','assets/general.css','assets/general.webp','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/pwa.js'}
+
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True); self.links=[]; self.nav=[]; self.in_nav=False
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        need(tag not in {'form','iframe','object','embed','base'},'élément HTML interdit')
+        need(not any(k.startswith('on') or k=='srcset' for k in a),'attribut HTML interdit')
+        if tag=='nav': self.in_nav=True
+        for k in ('href','src','action','poster'):
+            if k in a:
+                self.links.append(a[k]);
+                if tag=='a' and k=='href' and self.in_nav:self.nav.append(a[k])
+    def handle_endtag(self,tag):
+        if tag=='nav':self.in_nav=False
+
+def inspect_site(folder,sha,dates,preview=True):
+    folder=Path(folder); dates=list(dates)
+    need(bool(re.fullmatch(r'[a-f0-9]{40}',sha)),'SHA invalide')
+    need(len(dates)==len(set(dates)) and dates==sorted(dates,reverse=True),'dates inattendues')
+    for day in dates:iso(day)
+    files={p.relative_to(folder).as_posix() for p in folder.rglob('*') if p.is_file()}
+    need(not any(p.is_symlink() for p in folder.rglob('*')),'lien symbolique interdit')
+    expected=BASE_FILES|{f'archives/{d}.html' for d in dates}
+    need(files==expected,'fichiers compilés inattendus ou manquants')
+    release=json.loads((folder/'release.json').read_text(encoding='utf-8'))
+    need(release=={'sha':sha,'latest':dates[0] if dates else None,'count':len(dates),'preview':preview},'release incohérente')
+    manifest=json.loads((folder/'manifest.webmanifest').read_text(encoding='utf-8'))
+    need(manifest.get('start_url')=='/' and manifest.get('scope')=='/' and manifest.get('display')=='standalone','manifest inattendu')
+    need({i.get('src') for i in manifest.get('icons',[])}=={'/assets/icon-192.png','/assets/icon-512.png'},'icônes inattendues')
+    for path in sorted(files):
+        if not path.endswith('.html'):continue
+        page=(folder/path).read_text(encoding='utf-8'); parser=Links(); parser.feed(page)
+        need(parser.nav==['/','/zone-archives.html','/zone-informations.html'],'navigation inattendue')
+        need(('content="noindex, nofollow"' in page)==preview,'indexation inattendue')
+        for link in parser.links:
+            u=urlsplit(link)
+            need(not u.scheme and not u.netloc and not u.query and ('\\' not in link),'lien externe ou invalide')
+            if not u.path:continue
+            need(u.path.startswith('/') and '..' not in u.path.split('/'),'lien local invalide')
+            target=u.path.lstrip('/') or 'index.html'; need(target in files,'lien local cassé')
+    listing=(folder/'zone-archives.html').read_text(encoding='utf-8')
+    need(re.findall(r'href="/archives/(\d{4}-\d{2}-\d{2})\.html"',listing)==dates,'archives divergentes')
+    for day in dates:
+        need(f'datetime="{day}"' in (folder/f'archives/{day}.html').read_text(encoding='utf-8'),'date archive divergente')
+    if dates:need(f'datetime="{dates[0]}"' in (folder/'index.html').read_text(encoding='utf-8'),'accueil divergent')
+    need(('Disallow: /' in (folder/'robots.txt').read_text())==preview,'robots.txt inattendu')
+    return {path:sha256((folder/path).read_bytes()).hexdigest() for path in sorted(files)}
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):return None
+
+def fetch_public(path):
+    # URL immuable, aucune redirection, aucune authentification, pas de paramètres privés.
+    route='/' if path=='index.html' else '/'+path
+    with build_opener(NoRedirect()).open(Request(ORIGIN+route,headers={'Accept-Encoding':'identity','Cache-Control':'no-cache'}),timeout=15) as response:
+        need(response.status==200,'HTTP non conforme')
+        data=response.read(12*1024*1024+1);need(len(data)<=12*1024*1024,'réponse trop volumineuse');return data
+
+def verify_served(folder,sha,dates,fetch=fetch_public):
+    """Après déploiement autorisé seulement : comparaison de chaque fichier servi."""
+    expected=inspect_site(folder,sha,dates,preview=False)
+    # .nojekyll est un marqueur de compilation, pas nécessairement servi.
+    for path,digest in expected.items():
+        if path=='.nojekyll':continue
+        need(sha256(fetch(path)).hexdigest()==digest,'version servie divergente : '+path)
+    return {'sha':sha,'dates':list(dates),'verified':True}
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--site',type=Path,required=True);p.add_argument('--sha',required=True);p.add_argument('--dates',nargs='*',default=[]);a=p.parse_args()
+    print(f'{len(inspect_site(a.site,a.sha,a.dates))} fichiers vérifiés ; aucune requête publique.')

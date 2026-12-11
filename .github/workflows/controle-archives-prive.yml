@@ -20,6 +20,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -v
+      - name: Répéter la compilation et les contrôles sans publication
+        run: python -m scripts.rehearse --sha "$GITHUB_SHA"
       - name: Contrôler les archives sans publication
         env:
           LGH_GOOGLE_PROVIDER: ${{ secrets.LGH_GOOGLE_PROVIDER }}
