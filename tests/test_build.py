@@ -1,0 +1,29 @@
+import json, tempfile, unittest
+from datetime import date
+from pathlib import Path
+from scripts.build import load_editions, article, build, ROOT
+
+class BuildTest(unittest.TestCase):
+    def example(self,day='2026-12-09'):
+        return {'date':day,'title':'Test <script>','movements':[['mot '*140+'<b>'] for _ in range(3)]}
+    def test_validation(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d);e=self.example();f=p/'2026-12-09.json';f.write_text(json.dumps(e))
+            self.assertEqual(len(load_editions(p,date(2026,12,11))),1)
+            self.assertIn('&lt;script&gt;',article(e));self.assertNotIn('<script>',article(e))
+            with self.assertRaises(ValueError):load_editions(p,date(2026,12,8))
+            e['private']='non';f.write_text(json.dumps(e))
+            with self.assertRaises(ValueError):load_editions(p,date(2026,12,11))
+    def test_build(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as d:
+            p=Path(d);src=p/'input';src.mkdir();out=p/'output'
+            for day in ('2026-12-08','2026-12-09'):(src/f'{day}.json').write_text(json.dumps(self.example(day)))
+            self.assertEqual(build(out,src),2)
+            r=json.loads((out/'release.json').read_text());self.assertEqual(r['latest'],'2026-12-09');self.assertEqual(r['count'],2)
+            self.assertTrue((out/'archives/2026-12-08.html').is_file());self.assertIn('/archives/2026-12-09.html',(out/'zone-archives.html').read_text())
+    def test_empty(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as d:
+            p=Path(d);src=p/'input';src.mkdir();out=p/'output';self.assertEqual(build(out,src),0)
+            self.assertIn('première chronique publique',(out/'index.html').read_text())
+
+if __name__=='__main__':unittest.main()

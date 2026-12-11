@@ -1,0 +1,80 @@
+"""Générateur statique LGH. Python standard, sans accès réseau."""
+from datetime import date, datetime
+from html import escape
+from pathlib import Path
+from string import Template
+from zoneinfo import ZoneInfo
+import argparse, json, re, shutil
+
+ROOT = Path(__file__).resolve().parents[1]
+SECTIONS = ('La colère', 'Le mystère', 'Tout cela me rappelle…')
+NAV = (('Zone Grise','/'),('Zone Archives','/zone-archives.html'),('Zone Informations','/zone-informations.html'))
+MONTHS = ('janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre')
+
+def fr_date(value):
+    day = date.fromisoformat(value)
+    return f'{day.day} {MONTHS[day.month-1]} {day.year}'
+
+def load_editions(source, today=None):
+    today = today or datetime.now(ZoneInfo('Europe/Paris')).date()
+    results = []
+    for path in sorted(source.glob('*.json')):
+        obj = json.loads(path.read_text(encoding='utf-8'))
+        if set(obj) != {'date','title','movements'}:
+            raise ValueError(f'{path.name}: champs publics strictement limités à date, title, movements')
+        day = obj['date']
+        if not isinstance(day,str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}',day) or path.stem != day or date.fromisoformat(day) > today:
+            raise ValueError(f'{path.name}: date invalide ou future')
+        title = obj['title']
+        if not isinstance(title,str) or not title.strip() or '\n' in title:
+            raise ValueError(f'{path.name}: titre invalide')
+        moves = obj['movements']
+        if not isinstance(moves,list) or len(moves)!=3 or any(not isinstance(m,list) or not m or any(not isinstance(p,str) or not p.strip() for p in m) for m in moves):
+            raise ValueError(f'{path.name}: trois mouvements non vides exigés')
+        if sum(len(p.split()) for m in moves for p in m)<400:
+            raise ValueError(f'{path.name}: texte de moins de 400 mots')
+        results.append(obj)
+    return sorted(results,key=lambda e:e['date'],reverse=True)
+
+def render(title, content, active):
+    nav=''.join(f'<a href="{href}"'+(' aria-current="page"' if name==active else '')+f'>{name}</a>' for name,href in NAV)
+    return Template((ROOT/'templates/page.html').read_text(encoding='utf-8')).substitute(title=escape(title),content=content,navigation=nav)
+
+def article(edition):
+    s=f'<article><p class="date">Zone Grise du <time datetime="{edition["date"]}">{fr_date(edition["date"])}</time></p><h1>{escape(edition["title"])}</h1>'
+    for i,(name,paras) in enumerate(zip(SECTIONS,edition['movements']),1):
+        s+=f'<section class="movement"><h2><span class="number">{("I","II","III")[i-1]}</span>{name}</h2>'+''.join(f'<p>{escape(p)}</p>' for p in paras)+'</section>'
+    return s+'</article>'
+
+def build(output,source=None,sha='local'):
+    source=source or ROOT/'editions'
+    editions=load_editions(source)
+    if sha!='local' and not re.fullmatch(r'[a-f0-9]{40}',sha):
+        raise ValueError('SHA Git invalide')
+    output=output.resolve()
+    if output.name not in ('site','output') or ROOT not in output.parents or output == source.resolve() or output in source.resolve().parents or any(output == (ROOT / name) or (ROOT / name) in output.parents for name in ('assets','templates','editions','scripts','tests','.github')):
+        # Le dossier de sortie doit rester sous la racine du projet.
+        raise ValueError('Dossier de sortie non autorisé')
+    if output.exists(): shutil.rmtree(output)
+    output.mkdir(parents=True)
+    def write(path,text):
+        p=output/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text,encoding='utf-8')
+    shutil.copytree(ROOT/'assets',output/'assets',ignore=shutil.ignore_patterns('service-worker.js'))
+    shutil.copyfile(ROOT/'assets/service-worker.js',output/'service-worker.js')
+    write('index.html',render('Zone Grise',article(editions[0]) if editions else '<h1>Zone Grise</h1><p class="notice">Le Général prépare sa première chronique publique.</p>','Zone Grise'))
+    listing='<h1>Zone Archives</h1>'
+    if editions: listing+='<ul class="archive-list">'+''.join(f'<li><a href="/archives/{e["date"]}.html"><time datetime="{e["date"]}">{fr_date(e["date"])}</time>{escape(e["title"])}</a></li>' for e in editions)+'</ul>'
+    else: listing+='<p>Aucune chronique publique pour le moment.</p>'
+    write('zone-archives.html',render('Zone Archives',listing,'Zone Archives'))
+    info='<h1>Zone Informations</h1><p>Le Général, célèbre agent IA, est une expérience littéraire, satirique, gratuite et non commerciale. Le personnage est fictif et inspiré de l’imaginaire gaullien. Ses chroniques, produites avec l’intelligence artificielle, mêlent actualité, conjectures et inventions parodiques.</p><h2>Vie privée</h2><p>Le site ne comporte ni compte lecteur, ni formulaire, ni mesure d’audience. Aucun suivi des lecteurs n’est prévu. L’hébergeur effectue ses propres traitements techniques, notamment pour la sécurité.</p><h2>Installation</h2><p>Sur téléphone, utilisez le menu de votre navigateur pour ajouter le site à l’écran d’accueil.</p><p class="notice">Prévisualisation privée. Mentions légales définitives et formalité auprès de l’hébergeur à compléter avant ouverture publique.</p>'
+    write('zone-informations.html',render('Zone Informations',info,'Zone Informations'))
+    for e in editions:write(f'archives/{e["date"]}.html',render(e['title'],article(e),'Zone Archives'))
+    manifest={'id':'/','name':'Le Général, célèbre agent IA','short_name':'Le Général','lang':'fr','start_url':'/','scope':'/','display':'standalone','background_color':'#F4F1EA','theme_color':'#5E624B','icons':[{'src':f'/assets/icon-{n}.png','sizes':f'{n}x{n}','type':'image/png','purpose':'any'} for n in (192,512)]}
+    write('manifest.webmanifest',json.dumps(manifest,ensure_ascii=False))
+    write('release.json',json.dumps({'sha':sha,'latest':editions[0]['date'] if editions else None,'count':len(editions),'preview':True}))
+    write('.nojekyll','')
+    write('robots.txt','User-agent: *\nDisallow: /\n')
+    return len(editions)
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--output',type=Path,default=ROOT/'site');p.add_argument('--sha',default='local');a=p.parse_args();print(f'{build(a.output,sha=a.sha)} édition(s) ; compilation privée terminée')
