@@ -4,7 +4,7 @@ const reply = (data,status=200) => new Response(JSON.stringify(data),{status,hea
 function validDay(day) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
   const value = new Date(day+'T00:00:00Z');
-  return Number.isFinite(value.getTime()) && value.toISOString().slice(0,10)===day && day>='2026-12-09';
+  return Number.isFinite(value.getTime()) && value.toISOString().slice(0,10)===day && day>='2026-12-09' && day<=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});
 }
 export default {
   async fetch(request,env) {
@@ -19,10 +19,8 @@ export default {
     try {
       if (method==='POST') {
         // Le corps éventuel est ignoré : seules la date et l'incrément sont traités.
-        const article=await fetch(`${SITE}/archives/${day}.html`,{method:'HEAD',redirect:'error'});
-        if (article.status!==200) return reply({error:'edition'},404);
-        const row=await env.DB.prepare('INSERT INTO likes(day,total) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET total=total+1 RETURNING total').bind(day).first();
-        return reply({day,total:row.total});
+        const result=await env.DB.prepare('INSERT INTO likes(day,total) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET total=total+1').bind(day).run();
+        if(!result.success) return reply({error:'write'},503);
       }
       const row=await env.DB.prepare('SELECT total FROM likes WHERE day=?').bind(day).first();
       return reply({day,total:row?.total??0});
