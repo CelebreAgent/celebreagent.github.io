@@ -36,6 +36,11 @@ class ReleaseTest(unittest.TestCase):
             self.assertIn(needle,page)
         self.assertNotIn('adresses IP',page);self.assertEqual(page.count('class="nav-icon"'),3)
         self.assertNotIn('Mentions légales',page)
+        expected='<footer>Fiction parodique, rédigée avec l’intelligence artificielle. Éditeur non professionnel. Aucun compte lecteur ni mesure d’audience. Hébergement : GitHub, Inc. Droit de réponse auprès de l’hébergeur. <a href="https://docs.github.com/fr/site-policy" rel="noreferrer">CGU et confidentialité de GitHub</a>.</footer>'
+        for path in self.out.rglob('*.html'):
+            html=path.read_text(); self.assertEqual(html.count(expected),1)
+            self.assertNotIn('Éditeur non professionnel',html.split('</main>',1)[0])
+        self.assertNotIn('Adresse fictive',page)
         p=self.out/'index.html';p.write_text(p.read_text().replace('href="/assets/general.css"','href="https://docs.github.com/fr/site-policy"'))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
     def test_public_candidate_blocked(self):

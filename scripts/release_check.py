@@ -13,19 +13,21 @@ BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manife
 
 class Links(HTMLParser):
     def __init__(self):
-        super().__init__(convert_charrefs=True); self.links=[]; self.nav=[]; self.in_nav=False
+        super().__init__(convert_charrefs=True); self.links=[]; self.nav=[]; self.in_nav=False; self.in_footer=False
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
         need(tag not in {'form','iframe','object','embed','base'},'élément HTML interdit')
         need(not any(k.startswith('on') or k=='srcset' for k in a),'attribut HTML interdit')
         if tag=='nav': self.in_nav=True
+        if tag=='footer': self.in_footer=True
         for k in ('href','src','action','poster'):
             if k in a:
-                if a[k]==POLICY:need(tag=='a' and k=='href','ressource tierce interdite')
+                if a[k]==POLICY:need(tag=='a' and k=='href' and self.in_footer,'lien externe hors du pied de page')
                 self.links.append(a[k]);
                 if tag=='a' and k=='href' and self.in_nav:self.nav.append(a[k])
     def handle_endtag(self,tag):
         if tag=='nav':self.in_nav=False
+        if tag=='footer':self.in_footer=False
 
 def inspect_site(folder,sha,dates,preview=True):
     folder=Path(folder); dates=list(dates)
@@ -47,7 +49,7 @@ def inspect_site(folder,sha,dates,preview=True):
         need(parser.nav==['/','/zone-archives.html','/zone-informations.html'],'navigation inattendue')
         need(('content="noindex, nofollow"' in page)==preview,'indexation inattendue')
         for link in parser.links:
-            if link==POLICY and path=='zone-informations.html':continue
+            if link==POLICY:continue
             u=urlsplit(link)
             need(not u.scheme and not u.netloc and not u.query and ('\\' not in link),'lien externe ou invalide')
             if not u.path:continue

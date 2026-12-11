@@ -3,7 +3,6 @@ Aucun appel réseau, aucune modification du registre. À activer uniquement apr�
 autorisation explicite et audit des ressources. LGH.10 est un suivi distinct.
 """
 from pathlib import Path
-from html import escape
 import json, re
 from scripts.build import build, load_editions
 from scripts.prepare import need
@@ -29,8 +28,10 @@ def build_candidate(output, source, sha, approval):
         if p.name=='zone-informations.html':
             old='<p class="notice">Prévisualisation privée. Mentions légales définitives et formalité auprès de l’hébergeur à compléter avant ouverture publique.</p>'
             need(old in text,'gabarit mentions légales inattendu')
-            notice='<p class="site-note">Éditeur non professionnel. Aucun compte lecteur ni mesure d’audience. Hébergement : '+escape(approval['host_name'])+', '+escape(approval['host_address'])+'. Droit de réponse auprès de l’hébergeur. <a href="https://docs.github.com/fr/site-policy" rel="noreferrer">CGU et confidentialité de GitHub</a>.</p>'
-            text=text.replace(old,notice)
+            text=text.replace(old,'')
+        old_footer='<footer>Fiction parodique, rédigée avec l’intelligence artificielle.</footer>'
+        need(old_footer in text,'pied de page inattendu')
+        text=text.replace(old_footer,'<footer>Fiction parodique, rédigée avec l’intelligence artificielle. Éditeur non professionnel. Aucun compte lecteur ni mesure d’audience. Hébergement : GitHub, Inc. Droit de réponse auprès de l’hébergeur. <a href="https://docs.github.com/fr/site-policy" rel="noreferrer">CGU et confidentialité de GitHub</a>.</footer>')
         p.write_text(text,encoding='utf-8')
     p=output/'release.json';release=json.loads(p.read_text());release['preview']=False;p.write_text(json.dumps(release),encoding='utf-8')
     (output/'robots.txt').write_text('User-agent: *\nAllow: /\n',encoding='utf-8')
