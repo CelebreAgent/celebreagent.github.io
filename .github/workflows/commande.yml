@@ -1,0 +1,64 @@
+name: Commandes LGH
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'assets/**'
+      - 'templates/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/commande.yml'
+      - '.github/workflows/publication.yml'
+  issues:
+    types: [opened]
+permissions: {}
+concurrency:
+  group: lgh-commandes
+  cancel-in-progress: false
+jobs:
+  transmettre:
+    if: >-
+      github.repository_id == '1493072900' &&
+      github.repository_owner_id == '367923940' &&
+      github.actor_id == '367923940' &&
+      github.event.sender.id == 367923940 &&
+      github.ref == 'refs/heads/main' &&
+      !github.event.repository.private &&
+      vars.LGH_PUBLICATION_ENABLED == 'true' &&
+      (github.event_name == 'push' || github.event.issue.title == 'LGH06' || github.event.issue.title == 'LGH07' || startsWith(github.event.issue.title, 'LGH07 '))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Transmettre la commande au workflow LGH07
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          TITLE: ${{ github.event.issue.title }}
+        run: |
+          set -euo pipefail
+          repo=CelebreAgent/celebreagent.github.io
+          if [[ "$EVENT" == issues && ( "$TITLE" == LGH07 || "$TITLE" == 'LGH07 '* ) ]]; then
+            day=''
+            if [[ "$TITLE" != LGH07 ]]; then
+              day=${TITLE#LGH07 }
+              [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo 'Date de commande invalide.'; exit 1; }
+            fi
+            gh workflow run publication.yml --repo "$repo" --ref main -f phase=prepare -f date="$day"
+          elif [[ "$EVENT" == push || ( "$EVENT" == issues && "$TITLE" == LGH06 ) ]]; then
+            sha=$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha)
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+            if [[ "$EVENT" == push && "$sha" != "$GITHUB_SHA" ]]; then
+              echo 'Actualisation devenue obsolète.'; exit 0
+            fi
+            latest=$(gh api "repos/$repo/contents/editions?ref=$sha" --jq '.[] | select(.type=="file" and (.name | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}[.]json$"))) | .name' | sort | tail -n 1)
+            day=${latest%.json}
+            [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo 'Aucune édition à actualiser.'; exit 1; }
+            sleep 5
+            [[ $(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha) == "$sha" ]] || { echo 'Branche modifiée.'; exit 1; }
+            gh workflow run publication.yml --repo "$repo" --ref main -f phase=deploy -f date="$day" -f expected_sha="$sha"
+          else
+            echo 'Commande inconnue.'; exit 1
+          fi

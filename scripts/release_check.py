@@ -52,6 +52,7 @@ def inspect_site(folder,sha,dates,preview=True):
     manifest=json.loads((folder/'manifest.webmanifest').read_text(encoding='utf-8'))
     need(manifest.get('start_url')=='/' and manifest.get('scope')=='/' and manifest.get('display')=='standalone','manifest inattendu')
     need({i.get('src') for i in manifest.get('icons',[])}=={'/assets/icon-192.png','/assets/icon-512.png'},'icônes inattendues')
+    css_url='/assets/general.css?v='+sha256((folder/'assets/general.css').read_bytes()).hexdigest()[:16]
     for path in sorted(files):
         if not path.endswith('.html'):continue
         contact_allowed=not preview and path=='zone-informations.html'
@@ -59,9 +60,10 @@ def inspect_site(folder,sha,dates,preview=True):
         need(parser.forms==int(contact_allowed) and not parser.in_form,'formulaire de contact inattendu ou manquant')
         need(("form-action 'self' https://formsubmit.co" in page)==contact_allowed,'politique CSP contact inattendue')
         need(parser.nav==['/','/zone-archives.html','/zone-informations.html'],'navigation inattendue')
+        need(page.count(f'<link rel="stylesheet" href="{css_url}">')==1,'version CSS absente ou divergente')
         need(('content="noindex, nofollow"' in page)==preview,'indexation inattendue')
         for link in parser.links:
-            if link==POLICY or (contact_allowed and link in (CONTACT,CONTACT_POLICY)):continue
+            if link==css_url or link==POLICY or (contact_allowed and link in (CONTACT,CONTACT_POLICY)):continue
             u=urlsplit(link)
             need(not u.scheme and not u.netloc and not u.query and ('\\' not in link),'lien externe ou invalide')
             if not u.path:continue

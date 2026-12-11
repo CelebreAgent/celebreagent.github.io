@@ -1,4 +1,4 @@
-import json, unittest
+import json, unittest, re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from scripts.build import ROOT, build
@@ -19,7 +19,17 @@ class ReleaseTest(unittest.TestCase):
         (self.out/'secret.txt').write_text('fixture');self.assertRaises(Blocked,self.check)
     def test_wrong_sha(self):self.assertRaises(Blocked,inspect_site,self.out,'b'*40,[self.day])
     def test_external_link(self):
-        p=self.out/'index.html';p.write_text(p.read_text().replace('href="/assets/general.css"','href="https://example.org/"'));self.assertRaises(Blocked,self.check)
+        p=self.out/'index.html';p.write_text(re.sub(r'href="/assets/general\.css\?v=[0-9a-f]{16}"','href="https://example.org/"',p.read_text()));self.assertRaises(Blocked,self.check)
+    def test_css_version_matches_content(self):
+        from hashlib import sha256
+        version=sha256((self.out/'assets/general.css').read_bytes()).hexdigest()[:16]
+        for p in self.out.rglob('*.html'):
+            self.assertIn(f'href="/assets/general.css?v={version}"',p.read_text())
+        p=self.out/'assets/general.css';p.write_text(p.read_text()+'\n/* changed */')
+        self.assertRaises(Blocked,self.check)
+    def test_unrelated_query_still_blocked(self):
+        p=self.out/'index.html';p.write_text(p.read_text().replace('href="/manifest.webmanifest"','href="/manifest.webmanifest?v=1"'))
+        self.assertRaises(Blocked,self.check)
     def test_missing_archive(self):
         (self.out/f'archives/{self.day}.html').unlink();self.assertRaises(Blocked,self.check)
     def test_rehearsal(self):rehearse(SHA)
@@ -41,7 +51,7 @@ class ReleaseTest(unittest.TestCase):
             html=path.read_text(); self.assertEqual(html.count(expected),1)
             self.assertNotIn('Éditeur non professionnel',html.split('</main>',1)[0])
         self.assertNotIn('Adresse fictive',page)
-        p=self.out/'index.html';p.write_text(p.read_text().replace('href="/assets/general.css"','href="https://docs.github.com/fr/site-policy"'))
+        p=self.out/'index.html';p.write_text(re.sub(r'href="/assets/general\.css\?v=[0-9a-f]{16}"','href="https://docs.github.com/fr/site-policy"',p.read_text()))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
     def test_contact_public_information_only(self):
         from scripts.release_check import CONTACT

@@ -1,6 +1,7 @@
 """Générateur statique LGH. Python standard, sans accès réseau."""
 from datetime import date, datetime
 from html import escape
+from hashlib import sha256
 from pathlib import Path
 from string import Template
 from zoneinfo import ZoneInfo
@@ -43,7 +44,9 @@ def load_editions(source, today=None):
 
 def render(title, content, active):
     nav=''.join(f'<a href="{href}"'+(' aria-current="page"' if name==active else '')+f'><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{NAV_ICONS[name]}</svg><span>{name}</span></a>' for name,href in NAV)
-    return Template((ROOT/'templates/page.html').read_text(encoding='utf-8')).substitute(title=escape(title),content=content,navigation=nav)
+    page=Template((ROOT/'templates/page.html').read_text(encoding='utf-8')).substitute(title=escape(title),content=content,navigation=nav)
+    version=sha256((ROOT/'assets/general.css').read_bytes()).hexdigest()[:16]
+    return page.replace('href="/assets/general.css"',f'href="/assets/general.css?v={version}"')
 
 def article(edition):
     s=f'<article><p class="date">Zone Grise du <time datetime="{edition["date"]}">{fr_date(edition["date"])}</time></p><h1>{escape(edition["title"])}</h1>'
