@@ -9,15 +9,18 @@ from scripts.prepare import need, Blocked, iso
 
 ORIGIN = 'https://celebreagent.github.io'
 POLICY = 'https://docs.github.com/fr/site-policy'
-CONTACT = 'mailto:celebreagent@gmail.com?subject=Le%20G%C3%A9n%C3%A9ral'
+CONTACT = 'https://tally.so/embed/jeBxZR?alignLeft=1&hideTitle=1&transparentBackground=1'
+CONTACT_FALLBACK = 'https://tally.so/r/jeBxZR'
 BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manifest.webmanifest','release.json','robots.txt','.nojekyll','service-worker.js','assets/general.css','assets/general.webp','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/pwa.js'}
 
 class Links(HTMLParser):
     def __init__(self, contact_allowed=False):
-        super().__init__(convert_charrefs=True); self.links=[]; self.nav=[]; self.in_nav=False; self.in_footer=False; self.contact_allowed=contact_allowed; self.contact_links=0
+        super().__init__(convert_charrefs=True); self.links=[]; self.nav=[]; self.in_nav=False; self.in_footer=False; self.contact_allowed=contact_allowed; self.contact_links=0; self.fallback_links=0
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
-        need(tag not in {'form','iframe','object','embed','base'},'élément HTML interdit')
+        need(tag not in {'form','object','embed','base'},'élément HTML interdit')
+        if tag=='iframe':
+            need(self.contact_allowed and not self.in_nav and not self.in_footer and a.get('src')==CONTACT and 'srcdoc' not in a,'cadre de contact interdit')
         need(not any(k in a for k in ('formaction','formmethod','formtarget','formenctype')),'substitution de formulaire interdite')
         need(not any(k.startswith('on') or k=='srcset' for k in a),'attribut HTML interdit')
         if tag=='nav': self.in_nav=True
@@ -26,8 +29,11 @@ class Links(HTMLParser):
             if k in a:
                 if a[k]==POLICY:need(tag=='a' and k=='href' and self.in_footer,'lien externe hors du pied de page')
                 if a[k]==CONTACT:
-                    need(tag=='a' and k=='href' and self.contact_allowed and not self.in_nav and not self.in_footer,'destination de contact interdite')
+                    need(tag=='iframe' and k=='src' and self.contact_allowed,'destination de contact interdite')
                     self.contact_links+=1
+                if a[k]==CONTACT_FALLBACK:
+                    need(tag=='a' and k=='href' and self.contact_allowed and not self.in_nav and not self.in_footer,'lien de contact interdit')
+                    self.fallback_links+=1
                 self.links.append(a[k]);
                 if tag=='a' and k=='href' and self.in_nav:self.nav.append(a[k])
     def handle_endtag(self,tag):
@@ -53,13 +59,13 @@ def inspect_site(folder,sha,dates,preview=True):
         if not path.endswith('.html'):continue
         contact_allowed=not preview and path=='zone-informations.html'
         page=(folder/path).read_text(encoding='utf-8'); parser=Links(contact_allowed); parser.feed(page)
-        need(parser.contact_links==int(contact_allowed),'contact inattendu ou manquant')
-        need("form-action 'none'" in page and 'formsubmit.co' not in page.lower(),'politique CSP contact inattendue')
+        need(parser.contact_links==int(contact_allowed) and parser.fallback_links==int(contact_allowed),'contact inattendu ou manquant')
+        need("form-action 'none'" in page and 'formsubmit.co' not in page.lower() and ('frame-src https://tally.so' in page)==contact_allowed,'politique CSP contact inattendue')
         need(parser.nav==['/','/zone-archives.html','/zone-informations.html'],'navigation inattendue')
         need(page.count(f'<link rel="stylesheet" href="{css_url}">')==1,'version CSS absente ou divergente')
         need(('content="noindex, nofollow"' in page)==preview,'indexation inattendue')
         for link in parser.links:
-            if link==css_url or link==POLICY or (contact_allowed and link==CONTACT):continue
+            if link==css_url or link==POLICY or (contact_allowed and link in (CONTACT,CONTACT_FALLBACK)):continue
             u=urlsplit(link)
             need(not u.scheme and not u.netloc and not u.query and ('\\' not in link),'lien externe ou invalide')
             if not u.path:continue

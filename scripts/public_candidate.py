@@ -28,7 +28,8 @@ def build_candidate(output, source, sha, approval):
         if p.name=='zone-informations.html':
             old='<p class="notice">Prévisualisation privée. Mentions légales définitives et formalité auprès de l’hébergeur à compléter avant ouverture publique.</p>'
             need(old in text,'gabarit mentions légales inattendu')
-            text=text.replace(old,'<section class="contact" id="contact"><h2>Contacter le Général</h2><p><a class="contact-button" href="mailto:celebreagent@gmail.com?subject=Le%20G%C3%A9n%C3%A9ral">Écrire au Général</a></p><p class="contact-note">Votre messagerie s’ouvrira pour envoyer votre message. Adresse : celebreagent@gmail.com.</p></section>')
+            text=text.replace(old,'<section class="contact" id="contact"><h2>Contacter le Général</h2><iframe class="contact-frame" src="https://tally.so/embed/jeBxZR?alignLeft=1&amp;hideTitle=1&amp;transparentBackground=1" title="Formulaire de contact du Général" loading="lazy" referrerpolicy="no-referrer" width="100%" height="520"></iframe><p class="contact-note"><a href="https://tally.so/r/jeBxZR" rel="noreferrer">Ouvrir le formulaire séparément</a> si nécessaire.</p></section>')
+            text=text.replace("form-action 'none'", "form-action 'none'; frame-src https://tally.so")
         old_footer='<footer>Fiction parodique, rédigée avec l’intelligence artificielle.</footer>'
         need(old_footer in text,'pied de page inattendu')
         text=text.replace(old_footer,'<footer>Fiction parodique, rédigée avec l’intelligence artificielle. Éditeur non professionnel. Aucun compte lecteur ni mesure d’audience. Hébergement : GitHub, Inc. Droit de réponse auprès de l’hébergeur. <a href="https://docs.github.com/fr/site-policy" rel="noreferrer">CGU et confidentialité de GitHub</a>.</footer>')

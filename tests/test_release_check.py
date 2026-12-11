@@ -54,24 +54,28 @@ class ReleaseTest(unittest.TestCase):
         p=self.out/'index.html';p.write_text(re.sub(r'href="/assets/general\.css\?v=[0-9a-f]{16}"','href="https://docs.github.com/fr/site-policy"',p.read_text()))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
     def test_contact_public_information_only(self):
-        from scripts.release_check import CONTACT
+        from html import escape
+        from scripts.release_check import CONTACT, CONTACT_FALLBACK
         build_candidate(self.out,self.src,SHA,self.approval())
         info=(self.out/'zone-informations.html').read_text()
-        self.assertIn('href="'+CONTACT+'"',info)
-        self.assertIn('Écrire au Général',info)
+        self.assertIn('src="'+escape(CONTACT)+'"',info)
+        self.assertIn('href="'+CONTACT_FALLBACK+'"',info)
+        self.assertIn('frame-src https://tally.so',info)
         self.assertNotIn('formsubmit.co',info)
         for p in self.out.rglob('*.html'):
             self.assertNotIn('<form ',p.read_text())
-            if p.name!='zone-informations.html':self.assertNotIn(CONTACT,p.read_text())
+            self.assertEqual(p.read_text().count('<iframe '),int(p.name=='zone-informations.html'))
     def test_contact_other_destination_blocked(self):
+        from html import escape
         from scripts.release_check import CONTACT
         build_candidate(self.out,self.src,SHA,self.approval())
-        p=self.out/'zone-informations.html';p.write_text(p.read_text().replace(CONTACT,'https://example.org/'))
+        p=self.out/'zone-informations.html';p.write_text(p.read_text().replace(escape(CONTACT),'https://example.org/'))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
     def test_contact_elsewhere_blocked(self):
-        build_candidate(self.out,self.src,SHA,self.approval())
+        from html import escape
         from scripts.release_check import CONTACT
-        p=self.out/'index.html';p.write_text(p.read_text().replace('</main>','<a href="'+CONTACT+'">Contact</a></main>'))
+        build_candidate(self.out,self.src,SHA,self.approval())
+        p=self.out/'index.html';p.write_text(p.read_text().replace('</main>',f'<iframe src="{escape(CONTACT)}"></iframe></main>'))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
     def test_public_candidate_blocked(self):
         for k in ('opening_approved','rights_checked'):
