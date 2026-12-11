@@ -25,8 +25,13 @@ class ReleaseTest(unittest.TestCase):
     def test_rehearsal(self):rehearse(SHA)
     def approval(self):
         return {'opening_approved':True,'lgh10_closed':True,'rights_checked':True,'host_name':'Hébergeur fictif','host_address':'Adresse fictive','reply_channel':'Canal fictif','approved_dates':[self.day]}
+    def test_public_candidate_lgh10_informative(self):
+        a=self.approval();a['lgh10_closed']=False
+        build_candidate(self.out,self.src,SHA,a)
+        self.assertNotIn('Prévisualisation privée',(self.out/'zone-informations.html').read_text())
     def test_public_candidate_blocked(self):
-        a=self.approval();a['lgh10_closed']=False;self.assertRaises(Blocked,build_candidate,self.out,self.src,SHA,a)
+        for k in ('opening_approved','rights_checked'):
+            a=self.approval();a[k]=False;self.assertRaises(Blocked,build_candidate,self.out,self.src,SHA,a)
     def test_public_candidate_verify_simulated(self):
         build_candidate(self.out,self.src,SHA,self.approval())
         fetch=lambda path:(self.out/path).read_bytes()

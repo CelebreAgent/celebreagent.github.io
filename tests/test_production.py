@@ -27,8 +27,14 @@ class ProductionTest(unittest.TestCase):
         self.assertRaises(Blocked,approval_from,json.dumps(APPROVAL),'true','false')
     def test_gate_disabled(self):
         self.assertRaises(Blocked,approval_from,json.dumps(APPROVAL),'false','true')
-    def test_gate_legal(self):
-        self.assertRaises(Blocked,approval_from,json.dumps({**APPROVAL,'lgh10_closed':False}),'true','true')
+    def test_gate_lgh10_informative(self):
+        a={**APPROVAL,'lgh10_closed':False}
+        self.assertEqual(approval_from(json.dumps(a),'true','true'),a)
+    def test_gate_opening_or_rights(self):
+        for k in ('opening_approved','rights_checked'):
+            self.assertRaises(Blocked,approval_from,json.dumps({**APPROVAL,k:False}),'true','true')
+    def test_gate_lgh10_type(self):
+        self.assertRaises(Blocked,approval_from,json.dumps({**APPROVAL,'lgh10_closed':'false'}),'true','true')
     def test_gate_valid(self):
         self.assertEqual(approval_from(json.dumps(APPROVAL),'true','true'),APPROVAL)
     def test_gate_wrong_context(self):

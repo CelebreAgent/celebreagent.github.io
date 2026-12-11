@@ -24,7 +24,8 @@ def approval_from(raw, enabled, public):
     try: a=json.loads(raw)
     except (ValueError,TypeError):raise Blocked('autorisation absente ou invalide') from None
     need(isinstance(a,dict) and set(a)==KEYS,'autorisation incomplète')
-    need(all(a[k] is True for k in ('opening_approved','lgh10_closed','rights_checked')),'ouverture non autorisée')
+    need(all(a[k] is True for k in ('opening_approved','rights_checked')),'ouverture non autorisée')
+    need(type(a['lgh10_closed']) is bool,'statut de suivi LGH.10 invalide')  # Informatif, jamais une condition de déploiement.
     for k in ('host_name','host_address','reply_channel'):
         v=a[k];need(isinstance(v,str) and 0<len(v.strip())<=500 and '\n' not in v and '\r' not in v,'mention légale invalide')
         need(not re.search(r'docs\.google\.com|drive\.google\.com|BEGIN PRIVATE KEY|@(?:gmail|outlook|hotmail)\.',v,re.I),'mention privée potentielle')
