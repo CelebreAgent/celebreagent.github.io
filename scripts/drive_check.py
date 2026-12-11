@@ -38,17 +38,21 @@ def request(url, token=None, data=None, accept='application/json', content_type=
         raise Blocked('API Google inaccessible') from None
 
 
-def get_token():
+def get_token(production=False, write=False):
     """Échange OIDC sans clé. Le fournisseur IAM contrôle aussi les claims signés."""
+    need(not write or production,'écriture interdite au contrôle privé')
+    workflow = 'CelebreAgent/celebreagent.github.io/.github/workflows/publication.yml@refs/heads/main' if production else WORKFLOW
     expected = {'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY_ID':'1493072900',
                 'GITHUB_REPOSITORY_OWNER_ID':'367923940','GITHUB_REF':'refs/heads/main',
-                'GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_WORKFLOW_REF':WORKFLOW}
+                'GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_WORKFLOW_REF':workflow}
     need(all(os.getenv(k)==v for k,v in expected.items()),'contexte GitHub LGH inattendu')
     try:
-        provider=os.environ['LGH_GOOGLE_PROVIDER']
-        email=os.environ['LGH_GOOGLE_SERVICE_EMAIL']
+        provider=os.environ['LGH_PROD_PROVIDER' if production else 'LGH_GOOGLE_PROVIDER']
+        email=os.environ['LGH_PROD_SERVICE_EMAIL' if production else 'LGH_GOOGLE_SERVICE_EMAIL']
+        if production:
+            need(os.getenv('LGH_PUBLICATION_ENABLED')=='true' and os.getenv('LGH_REPO_PUBLIC')=='true','publication verrouillée')
         need(re.fullmatch(r'projects/[0-9]+/locations/global/workloadIdentityPools/[a-z0-9-]+/providers/[a-z0-9-]+',provider),'fournisseur Google invalide')
-        need(re.fullmatch(r'lgh-lecture@[a-z][a-z0-9-]+\.iam\.gserviceaccount\.com',email),'compte de service LGH invalide')
+        need(re.fullmatch((r'lgh-publication@' if production else r'lgh-lecture@')+r'[a-z][a-z0-9-]+\.iam\.gserviceaccount\.com',email),'compte de service LGH invalide')
         url=urlsplit(os.environ['ACTIONS_ID_TOKEN_REQUEST_URL'])
         host=url.hostname or ''
         need(url.scheme=='https' and (host=='actions.githubusercontent.com' or host.endswith('.actions.githubusercontent.com')) and not url.username and not url.password and url.port in (None,443) and not url.fragment,'serveur OIDC inattendu')
@@ -62,7 +66,7 @@ def get_token():
             'requested_token_type':'urn:ietf:params:oauth:token-type:access_token',
             'scope':'https://www.googleapis.com/auth/cloud-platform',
             'subject_token_type':'urn:ietf:params:oauth:token-type:jwt','subject_token':jwt}).encode()))['access_token']
-        payload=json.dumps({'scope':SCOPES.split(),'lifetime':'600s'}).encode()
+        payload=json.dumps({'scope':(['https://www.googleapis.com/auth/spreadsheets'] if write else SCOPES.split()),'lifetime':'600s'}).encode()
         result=json.loads(request(f'{IAM}/projects/-/serviceAccounts/{quote(email,safe="")}:generateAccessToken',federated,data=payload,content_type='application/json'))
         token=result['accessToken']
         need(isinstance(token,str) and bool(token),'jeton Google absent')
@@ -86,8 +90,7 @@ def get_json(url,token,params=None):
         raise Blocked('réponse Google illisible') from None
 
 
-def audit(target=None):
-    token=get_token()
+def snapshot(token, target=None):
     folder=resource_id('LGH_ARCHIVE_FOLDER')
     ledger=resource_id('LGH_LEDGER_ID')
     # Vérifier la nature et les noms attendus, sans afficher les identifiants.
@@ -122,7 +125,7 @@ def audit(target=None):
         need(target in docs,'archive demandée absente')
     else:
         need(set(docs)==set(rows),'dates archive et registre différentes')
-    result=[]
+    result={}
     for day in sorted([target] if target else docs):
         fid=docs[day]
         # L'export texte reste privé et est immédiatement réduit aux champs publics.
@@ -131,8 +134,12 @@ def audit(target=None):
         except UnicodeError:
             raise Blocked('archive illisible') from None
         e,r=check_edition(text,day,fid,rows)
-        result.append({'date':day,**r})
-    return result
+        result[day]=(e,r)
+    return rows, values, result
+
+def audit(target=None):
+    rows, values, result=snapshot(get_token(),target)
+    return [{'date':day,**r} for day,(e,r) in result.items()]
 
 
 def main():

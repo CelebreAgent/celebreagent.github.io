@@ -1,0 +1,149 @@
+name: Publication LGH07
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: Préparer (normal) ou déployer un SHA déjà préparé (automatique)
+        type: choice
+        options: [prepare, deploy]
+        default: prepare
+      date:
+        description: Date ISO, vide pour aujourd'hui à Paris
+        type: string
+        required: false
+      expected_sha:
+        description: SHA transmis automatiquement par la préparation
+        type: string
+        required: false
+permissions: {}
+concurrency:
+  group: lgh-publication
+  cancel-in-progress: false
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Vérifier le verrou de production
+        env:
+          ENABLED: ${{ vars.LGH_PUBLICATION_ENABLED }}
+          PUBLIC: ${{ !github.event.repository.private }}
+          REPO_ID: ${{ github.repository_id }}
+          OWNER_ID: ${{ github.repository_owner_id }}
+        run: |
+          test "$ENABLED" = true && test "$PUBLIC" = true && test "$REPO_ID" = 1493072900 && test "$OWNER_ID" = 367923940 && test "$GITHUB_REF" = refs/heads/main || { echo 'Publication verrouillée.'; exit 1; }
+  prepare:
+    needs: guard
+    if: inputs.phase == 'prepare'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: lgh-production
+    permissions:
+      contents: write
+      actions: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+      - name: Préparer l'édition approuvée
+        id: prepare
+        env:
+          LGH_PUBLICATION_ENABLED: ${{ vars.LGH_PUBLICATION_ENABLED }}
+          LGH_REPO_PUBLIC: ${{ !github.event.repository.private }}
+          LGH_PUBLICATION_APPROVAL: ${{ secrets.LGH_PUBLICATION_APPROVAL }}
+          LGH_PROD_PROVIDER: ${{ secrets.LGH_PROD_PROVIDER }}
+          LGH_PROD_SERVICE_EMAIL: ${{ secrets.LGH_PROD_SERVICE_EMAIL }}
+          LGH_ARCHIVE_FOLDER: ${{ secrets.LGH_ARCHIVE_FOLDER }}
+          LGH_LEDGER_ID: ${{ secrets.LGH_LEDGER_ID }}
+          REQUESTED_DATE: ${{ inputs.date }}
+        run: python -m scripts.production prepare --date "$REQUESTED_DATE"
+      - name: Lancer la compilation au SHA exact
+        if: steps.prepare.outputs.dispatch == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAY: ${{ steps.prepare.outputs.day }}
+          SHA: ${{ steps.prepare.outputs.sha }}
+        run: gh workflow run publication.yml --repo CelebreAgent/celebreagent.github.io --ref main -f phase=deploy -f date="$DAY" -f expected_sha="$SHA"
+  build:
+    needs: guard
+    if: inputs.phase == 'deploy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: lgh-production
+    permissions:
+      contents: read
+      id-token: write
+      pages: read
+    outputs:
+      deploy: ${{ steps.build.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Vérifier et compiler le commit préparé
+        id: build
+        env:
+          LGH_PUBLICATION_ENABLED: ${{ vars.LGH_PUBLICATION_ENABLED }}
+          LGH_REPO_PUBLIC: ${{ !github.event.repository.private }}
+          LGH_PUBLICATION_APPROVAL: ${{ secrets.LGH_PUBLICATION_APPROVAL }}
+          LGH_PROD_PROVIDER: ${{ secrets.LGH_PROD_PROVIDER }}
+          LGH_PROD_SERVICE_EMAIL: ${{ secrets.LGH_PROD_SERVICE_EMAIL }}
+          LGH_ARCHIVE_FOLDER: ${{ secrets.LGH_ARCHIVE_FOLDER }}
+          LGH_LEDGER_ID: ${{ secrets.LGH_LEDGER_ID }}
+          LGH_EXPECTED_SHA: ${{ inputs.expected_sha }}
+          REQUESTED_DATE: ${{ inputs.date }}
+        run: python -m scripts.production build --date "$REQUESTED_DATE"
+      - uses: actions/configure-pages@v5
+        if: steps.build.outputs.deploy == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.build.outputs.deploy == 'true'
+        with:
+          path: site
+  deploy:
+    needs: build
+    if: needs.build.outputs.deploy == 'true' && vars.LGH_PUBLICATION_ENABLED == 'true' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+  close:
+    needs: [build, deploy]
+    if: always() && inputs.phase == 'deploy' && needs.build.result == 'success' && (needs.deploy.result == 'success' || (needs.deploy.result == 'skipped' && needs.build.outputs.deploy == 'false')) && vars.LGH_PUBLICATION_ENABLED == 'true' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: lgh-production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Vérifier le site effectivement servi puis clôturer LGH05
+        env:
+          LGH_PUBLICATION_ENABLED: ${{ vars.LGH_PUBLICATION_ENABLED }}
+          LGH_REPO_PUBLIC: ${{ !github.event.repository.private }}
+          LGH_PUBLICATION_APPROVAL: ${{ secrets.LGH_PUBLICATION_APPROVAL }}
+          LGH_PROD_PROVIDER: ${{ secrets.LGH_PROD_PROVIDER }}
+          LGH_PROD_SERVICE_EMAIL: ${{ secrets.LGH_PROD_SERVICE_EMAIL }}
+          LGH_ARCHIVE_FOLDER: ${{ secrets.LGH_ARCHIVE_FOLDER }}
+          LGH_LEDGER_ID: ${{ secrets.LGH_LEDGER_ID }}
+          LGH_EXPECTED_SHA: ${{ inputs.expected_sha }}
+          REQUESTED_DATE: ${{ inputs.date }}
+        run: python -m scripts.production close --date "$REQUESTED_DATE"
