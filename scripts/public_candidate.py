@@ -6,7 +6,7 @@ from pathlib import Path
 import json, re
 from scripts.build import build, load_editions
 from scripts.prepare import need
-from scripts.release_check import inspect_site
+from scripts.release_check import inspect_site, LIKES_ORIGIN
 
 
 def build_candidate(output, source, sha, approval):
@@ -30,6 +30,13 @@ def build_candidate(output, source, sha, approval):
             need(old in text,'gabarit mentions légales inattendu')
             text=text.replace(old,'<section class="contact" id="contact"><h2>Contacter le Général</h2><iframe class="contact-frame" src="https://tally.so/embed/jeBxZR?alignLeft=1&amp;hideTitle=1&amp;transparentBackground=1" title="Formulaire de contact du Général" loading="lazy" referrerpolicy="no-referrer" width="100%" height="520"></iframe><p class="contact-note"><a href="https://tally.so/r/jeBxZR" rel="noreferrer">Ouvrir le formulaire séparément</a> si nécessaire.</p></section>')
             text=text.replace("form-action 'none'", "form-action 'none'; frame-src https://tally.so")
+        day=days[0] if p.name=='index.html' else p.stem if p.parent.name=='archives' else None
+        if day:
+            need(day in days and text.count('</article>')==1,'édition du bouton inattendue')
+            reaction=f'<div class="reaction" data-like-day="{day}"><button type="button" class="like-button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg> J’apprécie <span class="like-count">…</span></button><span class="like-status" role="status"></span></div>'
+            text=text.replace('</article>','</article>'+reaction)
+            text=text.replace("connect-src 'self';",f"connect-src 'self' {LIKES_ORIGIN};")
+            text=text.replace('</head>','<script src="/assets/likes.js" defer></script></head>')
         old_footer='<footer>Fiction parodique, rédigée avec l’intelligence artificielle.</footer>'
         need(old_footer in text,'pied de page inattendu')
         text=text.replace(old_footer,'<footer>Fiction parodique, rédigée avec l’intelligence artificielle. Éditeur non professionnel. Aucun compte lecteur ni mesure d’audience. Hébergement : GitHub, Inc. Droit de réponse auprès de l’hébergeur. <a href="https://docs.github.com/fr/site-policy" rel="noreferrer">CGU et confidentialité de GitHub</a>.</footer>')

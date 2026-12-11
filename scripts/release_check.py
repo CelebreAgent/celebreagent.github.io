@@ -11,7 +11,8 @@ ORIGIN = 'https://celebreagent.github.io'
 POLICY = 'https://docs.github.com/fr/site-policy'
 CONTACT = 'https://tally.so/embed/jeBxZR?alignLeft=1&hideTitle=1&transparentBackground=1'
 CONTACT_FALLBACK = 'https://tally.so/r/jeBxZR'
-BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manifest.webmanifest','release.json','robots.txt','.nojekyll','service-worker.js','assets/general.css','assets/general.webp','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/pwa.js'}
+LIKES_ORIGIN = 'https://lgh-likes.celebreagent.workers.dev'
+BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manifest.webmanifest','release.json','robots.txt','.nojekyll','service-worker.js','assets/general.css','assets/general.webp','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/pwa.js','assets/likes.js'}
 
 class Links(HTMLParser):
     def __init__(self, contact_allowed=False):
@@ -61,6 +62,11 @@ def inspect_site(folder,sha,dates,preview=True):
         page=(folder/path).read_text(encoding='utf-8'); parser=Links(contact_allowed); parser.feed(page)
         need(parser.contact_links==int(contact_allowed) and parser.fallback_links==int(contact_allowed),'contact inattendu ou manquant')
         need("form-action 'none'" in page and 'formsubmit.co' not in page.lower() and ('frame-src https://tally.so' in page)==contact_allowed,'politique CSP contact inattendue')
+        like_day=dates[0] if not preview and dates and path=='index.html' else Path(path).stem if not preview and path.startswith('archives/') else None
+        markers=re.findall(r'data-like-day="([^"]+)"',page)
+        need(markers==([like_day] if like_day else []),'date du compteur inattendue')
+        need(page.count('<script src="/assets/likes.js" defer></script>')==int(bool(like_day)),'script compteur inattendu')
+        need((f"connect-src 'self' {LIKES_ORIGIN};" in page)==bool(like_day),'politique CSP compteur inattendue')
         need(parser.nav==['/','/zone-archives.html','/zone-informations.html'],'navigation inattendue')
         need(page.count(f'<link rel="stylesheet" href="{css_url}">')==1,'version CSS absente ou divergente')
         need(('content="noindex, nofollow"' in page)==preview,'indexation inattendue')

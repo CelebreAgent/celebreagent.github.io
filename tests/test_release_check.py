@@ -77,6 +77,20 @@ class ReleaseTest(unittest.TestCase):
         build_candidate(self.out,self.src,SHA,self.approval())
         p=self.out/'index.html';p.write_text(p.read_text().replace('</main>',f'<iframe src="{escape(CONTACT)}"></iframe></main>'))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
+    def test_likes_public_editions_only(self):
+        from scripts.release_check import LIKES_ORIGIN
+        build_candidate(self.out,self.src,SHA,self.approval())
+        for p in self.out.rglob('*.html'):
+            html=p.read_text()
+            expected=p.name in ('index.html',self.day+'.html')
+            self.assertEqual(html.count(f'data-like-day="{self.day}"'),int(expected))
+            self.assertEqual(LIKES_ORIGIN in html,expected)
+            self.assertEqual('/assets/likes.js' in html,expected)
+        p=self.out/'index.html';p.write_text(p.read_text().replace('data-like-day="'+self.day+'"','data-like-day="2020-01-02"'))
+        self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
+    def test_likes_absent_preview(self):
+        for p in self.out.rglob('*.html'):
+            self.assertNotIn('data-like-day',p.read_text())
     def test_public_candidate_blocked(self):
         for k in ('opening_approved','rights_checked'):
             a=self.approval();a[k]=False;self.assertRaises(Blocked,build_candidate,self.out,self.src,SHA,a)
