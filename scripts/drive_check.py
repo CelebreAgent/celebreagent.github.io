@@ -1,18 +1,16 @@
 """Contrôle LGH07 en lecture seule. Pas de publication ni de modification Drive."""
 import argparse
-import base64
 import json
 import os
 import re
-import subprocess
-import time
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit, parse_qsl, urlunsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import URLError, HTTPError
-from scripts.build import ROOT
-from scripts.prepare import Blocked, need, iso, read_ledger, check_edition, stage_private
+from scripts.prepare import Blocked, need, iso, read_ledger, check_edition
 
-TOKEN_URL = 'https://oauth2.googleapis.com/token'
+STS = 'https://sts.googleapis.com/v1/token'
+IAM = 'https://iamcredentials.googleapis.com/v1'
+WORKFLOW = 'CelebreAgent/celebreagent.github.io/.github/workflows/controle-archives-prive.yml@refs/heads/main'
 GOOGLE = 'https://www.googleapis.com/drive/v3'
 SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets'
 SCOPES = 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/spreadsheets.readonly'
@@ -23,12 +21,12 @@ class NoRedirect(HTTPRedirectHandler):
 
 OPENER = build_opener(NoRedirect())
 
-def request(url, token=None, data=None, accept='application/json'):
+def request(url, token=None, data=None, accept='application/json', content_type='application/x-www-form-urlencoded'):
     headers = {'Accept':accept}
     if token:
         headers['Authorization'] = 'Bearer '+token
     if data is not None:
-        headers['Content-Type']='application/x-www-form-urlencoded'
+        headers['Content-Type']=content_type
     try:
         with OPENER.open(Request(url, data=data, headers=headers),timeout=25) as r:
             raw = r.read(12*1024*1024+1)
@@ -40,38 +38,39 @@ def request(url, token=None, data=None, accept='application/json'):
         raise Blocked('API Google inaccessible') from None
 
 
-def b64(raw):
-    return base64.urlsafe_b64encode(raw).rstrip(b'=')
-
-
 def get_token():
-    # Le JSON reste en mémoire. Aucun fichier de clé dans le dépôt ou les journaux.
+    """Échange OIDC sans clé. Le fournisseur IAM contrôle aussi les claims signés."""
+    expected = {'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY_ID':'1493072900',
+                'GITHUB_REPOSITORY_OWNER_ID':'367923940','GITHUB_REF':'refs/heads/main',
+                'GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_WORKFLOW_REF':WORKFLOW}
+    need(all(os.getenv(k)==v for k,v in expected.items()),'contexte GitHub LGH inattendu')
     try:
-        key=json.loads(os.environ['LGH_GOOGLE_SERVICE_ACCOUNT'])
-        email=key['client_email']
-        expected=os.environ['LGH_GOOGLE_SERVICE_EMAIL']
-        need(key['type']=='service_account' and email==expected and email.endswith('.iam.gserviceaccount.com'),'identité technique LGH inattendue')
-        need(key['token_uri']==TOKEN_URL,'serveur OAuth inattendu')
-        private=key['private_key']
-        need(isinstance(private,str) and private.startswith('-----BEGIN PRIVATE KEY-----'),'clé de service invalide')
-        now=int(time.time())
-        # OpenSSL signe le JWT via stdin avec une clé conservée dans un dossier
-        # temporaire privé; aucune dépendance Python externe.
-        import tempfile
-        from pathlib import Path
-        msg=b'.'.join((b64(b'{"alg":"RS256","typ":"JWT"}'),b64(json.dumps({'iss':email,'scope':SCOPES,'aud':TOKEN_URL,'iat':now,'exp':now+600},separators=(',',':')).encode())))
-        with tempfile.TemporaryDirectory(prefix='lgh-key-') as tmp:
-            p=Path(tmp)/'key.pem'
-            fd=os.open(p,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
-            with os.fdopen(fd,'w') as f:f.write(private)
-            signed=subprocess.run(['openssl','dgst','-sha256','-sign',str(p)],input=msg,capture_output=True,timeout=10,check=True).stdout
-        jwt=msg+b'.'+b64(signed)
-        ans=json.loads(request(TOKEN_URL,data=urlencode({'grant_type':'urn:ietf:params:oauth:grant-type:jwt-bearer','assertion':jwt.decode()}).encode()))
-        return ans['access_token']
+        provider=os.environ['LGH_GOOGLE_PROVIDER']
+        email=os.environ['LGH_GOOGLE_SERVICE_EMAIL']
+        need(re.fullmatch(r'projects/[0-9]+/locations/global/workloadIdentityPools/[a-z0-9-]+/providers/[a-z0-9-]+',provider),'fournisseur Google invalide')
+        need(re.fullmatch(r'lgh-lecture@[a-z][a-z0-9-]+\.iam\.gserviceaccount\.com',email),'compte de service LGH invalide')
+        url=urlsplit(os.environ['ACTIONS_ID_TOKEN_REQUEST_URL'])
+        host=url.hostname or ''
+        need(url.scheme=='https' and (host=='actions.githubusercontent.com' or host.endswith('.actions.githubusercontent.com')) and not url.username and not url.password and url.port in (None,443) and not url.fragment,'serveur OIDC inattendu')
+        query=[(k,v) for k,v in parse_qsl(url.query,keep_blank_values=True) if k!='audience']
+        query.append(('audience','https://iam.googleapis.com/'+provider))
+        oidc_url=urlunsplit((url.scheme,url.netloc,url.path,urlencode(query),''))
+        jwt=json.loads(request(oidc_url,os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']))['value']
+        federated=json.loads(request(STS,data=urlencode({
+            'audience':'//iam.googleapis.com/'+provider,
+            'grant_type':'urn:ietf:params:oauth:grant-type:token-exchange',
+            'requested_token_type':'urn:ietf:params:oauth:token-type:access_token',
+            'scope':'https://www.googleapis.com/auth/cloud-platform',
+            'subject_token_type':'urn:ietf:params:oauth:token-type:jwt','subject_token':jwt}).encode()))['access_token']
+        payload=json.dumps({'scope':SCOPES.split(),'lifetime':'600s'}).encode()
+        result=json.loads(request(f'{IAM}/projects/-/serviceAccounts/{quote(email,safe="")}:generateAccessToken',federated,data=payload,content_type='application/json'))
+        token=result['accessToken']
+        need(isinstance(token,str) and bool(token),'jeton Google absent')
+        return token
     except Blocked:
         raise
-    except (KeyError,ValueError,TypeError,AttributeError,OSError,subprocess.SubprocessError):
-        raise Blocked('configuration du compte technique absente ou invalide') from None
+    except (KeyError,ValueError,TypeError,AttributeError,OSError):
+        raise Blocked('configuration fédérée absente ou invalide') from None
 
 
 def resource_id(name):
@@ -87,7 +86,7 @@ def get_json(url,token,params=None):
         raise Blocked('réponse Google illisible') from None
 
 
-def audit(target=None, stage=False):
+def audit(target=None):
     token=get_token()
     folder=resource_id('LGH_ARCHIVE_FOLDER')
     ledger=resource_id('LGH_LEDGER_ID')
@@ -132,8 +131,6 @@ def audit(target=None, stage=False):
         except UnicodeError:
             raise Blocked('archive illisible') from None
         e,r=check_edition(text,day,fid,rows)
-        if stage:
-            r['local']=stage_private(e,r,rows,ROOT/'editions')
         result.append({'date':day,**r})
     return result
 
@@ -141,11 +138,9 @@ def audit(target=None, stage=False):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--date',help='date ISO ; défaut : contrôler toutes les archives')
-    p.add_argument('--stage-local',action='store_true',help='préparer une seule édition doublement validée dans editions/, sans push')
     a=p.parse_args()
     try:
-        need(not a.stage_local or (a.date and not os.getenv('GITHUB_ACTIONS')),'préparation locale uniquement, date obligatoire')
-        for r in audit(a.date,a.stage_local):
+        for r in audit(a.date):
             # Le rapport ne contient ni texte, ni source, ni identifiant Drive.
             print(json.dumps(r,ensure_ascii=False))
         print('Contrôle privé terminé. Aucun déploiement ni écriture Drive.')

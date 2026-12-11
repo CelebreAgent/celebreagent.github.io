@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  id-token: write
 concurrency:
   group: lgh-controle-archives
   cancel-in-progress: false
@@ -21,7 +22,7 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - name: Contrôler les archives sans publication
         env:
-          LGH_GOOGLE_SERVICE_ACCOUNT: ${{ secrets.LGH_GOOGLE_SERVICE_ACCOUNT }}
+          LGH_GOOGLE_PROVIDER: ${{ secrets.LGH_GOOGLE_PROVIDER }}
           LGH_GOOGLE_SERVICE_EMAIL: ${{ secrets.LGH_GOOGLE_SERVICE_EMAIL }}
           LGH_ARCHIVE_FOLDER: ${{ secrets.LGH_ARCHIVE_FOLDER }}
           LGH_LEDGER_ID: ${{ secrets.LGH_LEDGER_ID }}
