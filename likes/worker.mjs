@@ -6,6 +6,17 @@ function validDay(day) {
   const value = new Date(day+'T00:00:00Z');
   return Number.isFinite(value.getTime()) && value.toISOString().slice(0,10)===day && day>='2026-12-09';
 }
+async function emptyBody(request) {
+  if (!request.body) return true;
+  const reader=request.body.getReader();
+  try {
+    while (true) {
+      const {done,value}=await reader.read();
+      if(done) return true;
+      if(value.byteLength) { await reader.cancel(); return false; }
+    }
+  } finally { reader.releaseLock(); }
+}
 export default {
   async fetch(request,env) {
     const url=new URL(request.url), method=request.method;
@@ -18,7 +29,7 @@ export default {
     if (method!=='GET' && method!=='POST') return reply({error:'method'},405);
     try {
       if (method==='POST') {
-        if (origin!==SITE || request.body!==null) return reply({error:'request'},403);
+        if (origin!==SITE || !(await emptyBody(request))) return reply({error:'request'},403);
         const article=await fetch(`${SITE}/archives/${day}.html`,{method:'HEAD',redirect:'error'});
         if (article.status!==200) return reply({error:'edition'},404);
         const row=await env.DB.prepare('INSERT INTO likes(day,total) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET total=total+1 RETURNING total').bind(day).first();

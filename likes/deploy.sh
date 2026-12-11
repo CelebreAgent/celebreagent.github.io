@@ -41,6 +41,16 @@ endpoint="https://lgh-likes.$sub.workers.dev"
 for attempt in {1..12}; do
   if curl --fail --silent --show-error --max-time 15 "$endpoint/likes/2026-12-11" | jq -e '.day=="2026-12-11" and (.total|type=="number")' >/dev/null; then
     echo "Compteur Cloudflare vérifié : $endpoint"
+    stage='essai réel du POST'
+    # Un seul vote technique, retiré atomiquement après confirmation.
+    result=$(curl --silent --show-error --max-time 25 -X POST -H 'Origin: https://celebreagent.github.io' -H 'Content-Length: 0' "$endpoint/likes/2026-12-11")
+    if ! jq -e '.day=="2026-12-11" and (.total|type=="number") and .total>=1' <<<"$result" >/dev/null; then
+      jq -c '{error}' <<<"$result" || true
+      echo 'POST distant non confirmé.'; exit 1
+    fi
+    stage='retrait du vote technique'
+    api -X POST -H 'Content-Type: application/json' --data '{"sql":"UPDATE likes SET total=total-1 WHERE day=? AND total>0","params":["2026-12-11"]}' "$root/d1/database/$id/query" | jq -e 'all(.[]; .success==true and .meta.changes==1)' >/dev/null
+    echo 'POST distant réussi ; vote technique retiré.'
     exit 0
   fi
   sleep 5
