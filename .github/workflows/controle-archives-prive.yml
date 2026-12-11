@@ -1,0 +1,28 @@
+name: Contrôle archives LGH privé
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lgh-controle-archives
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.event.repository.private == true && github.repository == 'CelebreAgent/celebreagent.github.io' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+      - name: Contrôler les archives sans publication
+        env:
+          LGH_GOOGLE_SERVICE_ACCOUNT: ${{ secrets.LGH_GOOGLE_SERVICE_ACCOUNT }}
+          LGH_GOOGLE_SERVICE_EMAIL: ${{ secrets.LGH_GOOGLE_SERVICE_EMAIL }}
+          LGH_ARCHIVE_FOLDER: ${{ secrets.LGH_ARCHIVE_FOLDER }}
+          LGH_LEDGER_ID: ${{ secrets.LGH_LEDGER_ID }}
+        run: python -m scripts.drive_check
