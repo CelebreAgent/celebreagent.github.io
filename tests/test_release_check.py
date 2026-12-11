@@ -57,11 +57,12 @@ class ReleaseTest(unittest.TestCase):
         from scripts.release_check import CONTACT
         build_candidate(self.out,self.src,SHA,self.approval())
         info=(self.out/'zone-informations.html').read_text()
-        self.assertIn('action="'+CONTACT+'"',info)
-        self.assertIn('name="email"',info);self.assertIn('name="message"',info)
-        self.assertIn('conservation 30 jours',info)
-        self.assertNotIn('<form ',(self.out/'index.html').read_text())
-        self.assertNotIn('<form ',(self.out/'zone-archives.html').read_text())
+        self.assertIn('href="'+CONTACT+'"',info)
+        self.assertIn('Écrire au Général',info)
+        self.assertNotIn('formsubmit.co',info)
+        for p in self.out.rglob('*.html'):
+            self.assertNotIn('<form ',p.read_text())
+            if p.name!='zone-informations.html':self.assertNotIn(CONTACT,p.read_text())
     def test_contact_other_destination_blocked(self):
         from scripts.release_check import CONTACT
         build_candidate(self.out,self.src,SHA,self.approval())
@@ -69,7 +70,8 @@ class ReleaseTest(unittest.TestCase):
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
     def test_contact_elsewhere_blocked(self):
         build_candidate(self.out,self.src,SHA,self.approval())
-        p=self.out/'index.html';p.write_text(p.read_text().replace('</main>','<form method="post" action="https://formsubmit.co/celebreagent@gmail.com"></form></main>'))
+        from scripts.release_check import CONTACT
+        p=self.out/'index.html';p.write_text(p.read_text().replace('</main>','<a href="'+CONTACT+'">Contact</a></main>'))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
     def test_public_candidate_blocked(self):
         for k in ('opening_approved','rights_checked'):
