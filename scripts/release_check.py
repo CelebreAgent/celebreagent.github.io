@@ -9,25 +9,34 @@ from scripts.prepare import need, Blocked, iso
 
 ORIGIN = 'https://celebreagent.github.io'
 POLICY = 'https://docs.github.com/fr/site-policy'
+CONTACT = 'https://formsubmit.co/celebreagent@gmail.com'
+CONTACT_POLICY = 'https://formsubmit.co/privacy.pdf'
 BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manifest.webmanifest','release.json','robots.txt','.nojekyll','service-worker.js','assets/general.css','assets/general.webp','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/pwa.js'}
 
 class Links(HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=True); self.links=[]; self.nav=[]; self.in_nav=False; self.in_footer=False
+    def __init__(self, contact_allowed=False):
+        super().__init__(convert_charrefs=True); self.links=[]; self.nav=[]; self.in_nav=False; self.in_footer=False; self.contact_allowed=contact_allowed; self.forms=0; self.in_form=False
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
-        need(tag not in {'form','iframe','object','embed','base'},'élément HTML interdit')
+        need(tag not in {'iframe','object','embed','base'},'élément HTML interdit')
+        need(not any(k in a for k in ('formaction','formmethod','formtarget','formenctype')),'substitution de formulaire interdite')
+        if tag=='form':
+            need(self.contact_allowed and not self.in_form and self.forms==0 and a.get('action')==CONTACT and a.get('method','').lower()=='post','formulaire non autorisé')
+            self.forms+=1;self.in_form=True
         need(not any(k.startswith('on') or k=='srcset' for k in a),'attribut HTML interdit')
         if tag=='nav': self.in_nav=True
         if tag=='footer': self.in_footer=True
         for k in ('href','src','action','poster'):
             if k in a:
                 if a[k]==POLICY:need(tag=='a' and k=='href' and self.in_footer,'lien externe hors du pied de page')
+                if a[k]==CONTACT:need(tag=='form' and k=='action' and self.contact_allowed,'destination de contact interdite')
+                if a[k]==CONTACT_POLICY:need(tag=='a' and k=='href' and self.in_form and self.contact_allowed,'lien de confidentialité inattendu')
                 self.links.append(a[k]);
                 if tag=='a' and k=='href' and self.in_nav:self.nav.append(a[k])
     def handle_endtag(self,tag):
         if tag=='nav':self.in_nav=False
         if tag=='footer':self.in_footer=False
+        if tag=='form':self.in_form=False
 
 def inspect_site(folder,sha,dates,preview=True):
     folder=Path(folder); dates=list(dates)
@@ -45,11 +54,14 @@ def inspect_site(folder,sha,dates,preview=True):
     need({i.get('src') for i in manifest.get('icons',[])}=={'/assets/icon-192.png','/assets/icon-512.png'},'icônes inattendues')
     for path in sorted(files):
         if not path.endswith('.html'):continue
-        page=(folder/path).read_text(encoding='utf-8'); parser=Links(); parser.feed(page)
+        contact_allowed=not preview and path=='zone-informations.html'
+        page=(folder/path).read_text(encoding='utf-8'); parser=Links(contact_allowed); parser.feed(page)
+        need(parser.forms==int(contact_allowed) and not parser.in_form,'formulaire de contact inattendu ou manquant')
+        need(("form-action 'self' https://formsubmit.co" in page)==contact_allowed,'politique CSP contact inattendue')
         need(parser.nav==['/','/zone-archives.html','/zone-informations.html'],'navigation inattendue')
         need(('content="noindex, nofollow"' in page)==preview,'indexation inattendue')
         for link in parser.links:
-            if link==POLICY:continue
+            if link==POLICY or (contact_allowed and link in (CONTACT,CONTACT_POLICY)):continue
             u=urlsplit(link)
             need(not u.scheme and not u.netloc and not u.query and ('\\' not in link),'lien externe ou invalide')
             if not u.path:continue

@@ -43,6 +43,24 @@ class ReleaseTest(unittest.TestCase):
         self.assertNotIn('Adresse fictive',page)
         p=self.out/'index.html';p.write_text(p.read_text().replace('href="/assets/general.css"','href="https://docs.github.com/fr/site-policy"'))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
+    def test_contact_public_information_only(self):
+        from scripts.release_check import CONTACT
+        build_candidate(self.out,self.src,SHA,self.approval())
+        info=(self.out/'zone-informations.html').read_text()
+        self.assertIn('action="'+CONTACT+'"',info)
+        self.assertIn('name="email"',info);self.assertIn('name="message"',info)
+        self.assertIn('conservation 30 jours',info)
+        self.assertNotIn('<form ',(self.out/'index.html').read_text())
+        self.assertNotIn('<form ',(self.out/'zone-archives.html').read_text())
+    def test_contact_other_destination_blocked(self):
+        from scripts.release_check import CONTACT
+        build_candidate(self.out,self.src,SHA,self.approval())
+        p=self.out/'zone-informations.html';p.write_text(p.read_text().replace(CONTACT,'https://example.org/'))
+        self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
+    def test_contact_elsewhere_blocked(self):
+        build_candidate(self.out,self.src,SHA,self.approval())
+        p=self.out/'index.html';p.write_text(p.read_text().replace('</main>','<form method="post" action="https://formsubmit.co/celebreagent@gmail.com"></form></main>'))
+        self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
     def test_public_candidate_blocked(self):
         for k in ('opening_approved','rights_checked'):
             a=self.approval();a[k]=False;self.assertRaises(Blocked,build_candidate,self.out,self.src,SHA,a)
