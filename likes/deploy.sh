@@ -30,7 +30,9 @@ jq -n --arg id "$id" '{main_module:"worker.mjs",compatibility_date:"2025-11-05",
 api -X PUT -F "metadata=@$RUNNER_TEMP/lgh-metadata.json;type=application/json" -F "worker.mjs=@likes/worker.mjs;type=application/javascript+module" "$root/workers/scripts/lgh-likes" >/dev/null
 stage='journalisation Worker'; echo "$stage"
 api -X PATCH -H 'Content-Type: application/json' -d '{"observability":{"enabled":false,"logs":{"enabled":false,"invocation_logs":false},"traces":{"enabled":false}},"logpush":false}' "$root/workers/scripts/lgh-likes/script-settings" >/dev/null
-api "$root/workers/scripts/lgh-likes/script-settings" | jq -e '.observability.enabled==false and .logpush!=true and .observability.logs.enabled!=true and .observability.traces.enabled!=true' >/dev/null
+settings=$(api "$root/workers/scripts/lgh-likes/script-settings")
+jq '{observability_defined:has("observability"),observability_null:(.observability==null),enabled:.observability.enabled,logs:.observability.logs.enabled,traces:.observability.traces.enabled,logpush,tail_count:((.tail_consumers // [])|length)}' <<<"$settings"
+jq -e 'has("observability") and (.observability==null or (.observability.enabled==false and .observability.logs.enabled!=true and .observability.traces.enabled!=true)) and .logpush!=true and ((.tail_consumers // [])|length)==0' <<<"$settings" >/dev/null
 stage='activation Worker'; echo "$stage"
 api -X POST -H 'Content-Type: application/json' -d '{"enabled":true,"previews_enabled":false}' "$root/workers/scripts/lgh-likes/subdomain" >/dev/null
 api "$root/workers/scripts/lgh-likes/subdomain" | jq -e '.enabled==true and .previews_enabled==false' >/dev/null
