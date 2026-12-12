@@ -1,0 +1,71 @@
+'use strict';
+(() => {
+  const root = document.documentElement;
+  const sizes = [18, 20, 22];
+  let mode = 'auto', size = 0;
+  let timer;
+  function refreshTheme() {
+    const now = new Date();
+    const hour = now.getHours();
+    const dark = mode === 'night' || (mode === 'auto' && (hour >= 20 || hour < 7));
+    root.dataset.readingTheme = dark ? 'night' : 'day';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = dark ? '#202020' : '#F4F1EA';
+    clearTimeout(timer);
+    if (mode === 'auto') {
+      const next = new Date(now);
+      if (hour < 7) next.setHours(7, 0, 0, 0);
+      else if (hour < 20) next.setHours(20, 0, 0, 0);
+      else { next.setDate(next.getDate() + 1); next.setHours(7, 0, 0, 0); }
+      timer = setTimeout(refreshTheme, Math.max(100, Math.min(60000, next - now)));
+    }
+  }
+  refreshTheme();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshTheme(); });
+  window.addEventListener('pageshow', refreshTheme);
+  document.addEventListener('DOMContentLoaded', () => {
+    const tools = document.getElementById('reading-tools');
+    const select = document.getElementById('reading-theme');
+    const small = document.getElementById('reading-smaller');
+    const large = document.getElementById('reading-larger');
+    const status = document.getElementById('reading-status');
+    const progress = document.getElementById('reading-progress');
+    const article = document.querySelector('article');
+    const header = document.querySelector('header');
+    if (!tools || !select) return;
+    if (article && article.querySelector('.date')) article.querySelector('.date').after(tools);
+    tools.hidden = false;
+    select.value = mode;
+    select.addEventListener('change', () => { mode = select.value; refreshTheme(); });
+    function updateProgress() {
+      if (!article || !progress) return;
+      const r = article.getBoundingClientRect();
+      const top = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+      const total = article.offsetHeight - Math.max(1, window.innerHeight - top);
+      progress.value = 100 * (total <= 0 ? (r.top <= top ? 1 : 0) : Math.max(0, Math.min(1, (top - r.top) / total)));
+    }
+    function applySize() {
+      root.style.setProperty('--lgh-reading-size', sizes[size] + 'px');
+      if (small && large) {
+        small.disabled = size === 0;
+        large.disabled = size === sizes.length - 1;
+        status.textContent = 'Taille du texte : ' + sizes[size] + ' pixels';
+      }
+      updateProgress();
+    }
+    if (small && large) {
+      small.addEventListener('click', () => { if (size > 0) { size--; applySize(); } });
+      large.addEventListener('click', () => { if (size < sizes.length - 1) { size++; applySize(); } });
+    }
+    let scheduled = false;
+    function requestProgress() {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(() => { scheduled = false; updateProgress(); });
+    }
+    window.addEventListener('scroll', requestProgress, {passive: true});
+    window.addEventListener('resize', requestProgress);
+    window.addEventListener('load', requestProgress);
+    applySize();
+  });
+})();

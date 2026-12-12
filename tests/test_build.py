@@ -21,6 +21,22 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(build(out,src),2)
             r=json.loads((out/'release.json').read_text());self.assertEqual(r['latest'],'2026-12-09');self.assertEqual(r['count'],2)
             self.assertTrue((out/'archives/2026-12-08.html').is_file());self.assertIn('/archives/2026-12-09.html',(out/'zone-archives.html').read_text())
+    def test_reading_controls_preserve_article(self):
+        from scripts.build import render, reading_minutes
+        from hashlib import sha256
+        e=self.example()
+        html=render(e['title'],article(e),'Zone Grise',reading_minutes(e))
+        self.assertIn(article(e),html)
+        self.assertIn('3 min de lecture',html)
+        self.assertIn('id="reading-progress"',html)
+        self.assertIn('id="reading-theme"',html)
+        self.assertEqual(html.count('<article>'),1)
+        version=sha256((ROOT/'assets/reading.js').read_bytes()).hexdigest()[:16]
+        self.assertIn(f'/assets/reading.js?v={version}',html)
+        listing=render('Archives','<h1>Archives</h1>','Zone Archives')
+        self.assertIn('id="reading-theme"',listing)
+        self.assertNotIn('id="reading-smaller"',listing)
+
     def test_empty(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as d:
             p=Path(d);src=p/'input';src.mkdir();out=p/'output';self.assertEqual(build(out,src),0)

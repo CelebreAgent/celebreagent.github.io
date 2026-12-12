@@ -42,11 +42,22 @@ def load_editions(source, today=None):
         results.append(obj)
     return sorted(results,key=lambda e:e['date'],reverse=True)
 
-def render(title, content, active):
+def reading_controls(minutes=None):
+    duration=f'<span class="reading-duration">{minutes} min de lecture</span>' if minutes is not None else ''
+    sizes='<button type="button" id="reading-smaller" aria-label="Réduire la taille du texte">A−</button><button type="button" id="reading-larger" aria-label="Agrandir la taille du texte">A+</button>' if minutes is not None else ''
+    progress='<progress class="reading-progress" id="reading-progress" max="100" value="0" aria-label="Progression de lecture"></progress>' if minutes is not None else ''
+    return progress+f'<div class="reading-tools" id="reading-tools" hidden>{duration}<div class="reading-controls">{sizes}<label class="reading-theme-label" for="reading-theme">Mode <select id="reading-theme" aria-label="Mode de lecture"><option value="auto">Auto</option><option value="day">Jour</option><option value="night">Nuit</option></select></label></div><span class="reading-sr-only" id="reading-status" role="status"></span></div>'
+
+def reading_minutes(edition):
+    words=sum(len(p.split()) for m in edition['movements'] for p in m)
+    return max(1,(words+199)//200)
+
+def render(title, content, active, minutes=None):
     nav=''.join(f'<a href="{href}"'+(' aria-current="page"' if name==active else '')+f'><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{NAV_ICONS[name]}</svg><span>{name}</span></a>' for name,href in NAV)
-    page=Template((ROOT/'templates/page.html').read_text(encoding='utf-8')).substitute(title=escape(title),content=content,navigation=nav)
+    page=Template((ROOT/'templates/page.html').read_text(encoding='utf-8')).substitute(title=escape(title),content=reading_controls(minutes)+content,navigation=nav)
     version=sha256((ROOT/'assets/general.css').read_bytes()).hexdigest()[:16]
-    return page.replace('href="/assets/general.css"',f'href="/assets/general.css?v={version}"')
+    reading_version=sha256((ROOT/'assets/reading.js').read_bytes()).hexdigest()[:16]
+    return page.replace('href="/assets/general.css"',f'href="/assets/general.css?v={version}"').replace('src="/assets/reading.js"',f'src="/assets/reading.js?v={reading_version}"')
 
 def article(edition):
     s=f'<article><p class="date">Zone Grise du <time datetime="{edition["date"]}">{fr_date(edition["date"])}</time></p><h1>{escape(edition["title"])}</h1>'
@@ -69,14 +80,14 @@ def build(output,source=None,sha='local'):
         p=output/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text,encoding='utf-8')
     shutil.copytree(ROOT/'assets',output/'assets',ignore=shutil.ignore_patterns('service-worker.js'))
     shutil.copyfile(ROOT/'assets/service-worker.js',output/'service-worker.js')
-    write('index.html',render('Zone Grise',article(editions[0]) if editions else '<h1>Zone Grise</h1><p class="notice">Le Général prépare sa première chronique publique.</p>','Zone Grise'))
+    write('index.html',render('Zone Grise',article(editions[0]) if editions else '<h1>Zone Grise</h1><p class="notice">Le Général prépare sa première chronique publique.</p>','Zone Grise',reading_minutes(editions[0]) if editions else None))
     listing='<h1>Zone Archives</h1>'
     if editions: listing+='<ul class="archive-list">'+''.join(f'<li><a href="/archives/{e["date"]}.html"><time datetime="{e["date"]}">{fr_date(e["date"])}</time>{escape(e["title"])}</a></li>' for e in editions)+'</ul>'
     else: listing+='<p>Aucune chronique publique pour le moment.</p>'
     write('zone-archives.html',render('Zone Archives',listing,'Zone Archives'))
     info='<h1>Zone Informations</h1><p>Le Général, célèbre agent IA, est une expérience littéraire, satirique, gratuite et non commerciale. Le personnage est fictif et inspiré de l’imaginaire gaullien. Ses chroniques, produites avec l’intelligence artificielle, mêlent actualité, conjectures et inventions parodiques.</p><h2>Dans les coulisses, le colonel Octet</h2><p>Tout général digne de ce nom se doit d’avoir un aide de camp. Le nôtre se nomme Octet.</p><p>Intelligence artificielle de son état, colonel par la grâce du fondateur, il veille sur les archives, fouille l’actualité, prépare les dossiers, entretient la mécanique et contribue à donner vie au personnage.</p><p>Complice du fondateur, il dispose d’une certaine liberté d’initiative, d’un goût prononcé pour le travail bien fait et d’une fâcheuse tendance à vérifier que les portes sont fermées après les avoir fermées.</p><p>Derrière cette expérience se noue ainsi une collaboration singulière entre un homme et une intelligence artificielle, autour d’un plaisir partagé : faire vivre un personnage, cultiver l’impertinence et ne jamais se prendre tout à fait au sérieux.</p><h2>Le Général sur votre smartphone</h2><p>Retrouvez le Général d’un simple geste, depuis votre écran d’accueil.</p><p><strong>iPhone (Safari)</strong> : ouvrez le site, touchez Partager, puis Sur l’écran d’accueil. Activez Ouvrir comme app web si proposé, puis Ajouter.</p><p><strong>Android (Chrome)</strong> : ouvrez le site, touchez le menu ⋮, puis Installer et créer un raccourci (ou Ajouter à l’écran d’accueil), et confirmez.</p><p class="notice">Prévisualisation privée. Mentions légales définitives et formalité auprès de l’hébergeur à compléter avant ouverture publique.</p>'
     write('zone-informations.html',render('Zone Informations',info,'Zone Informations'))
-    for e in editions:write(f'archives/{e["date"]}.html',render(e['title'],article(e),'Zone Archives'))
+    for e in editions:write(f'archives/{e["date"]}.html',render(e['title'],article(e),'Zone Archives',reading_minutes(e)))
     manifest={'id':'/','name':'Le Général, célèbre agent IA','short_name':'Le Général','lang':'fr','start_url':'/','scope':'/','display':'standalone','background_color':'#F4F1EA','theme_color':'#5E624B','icons':[{'src':f'/assets/icon-{n}.png','sizes':f'{n}x{n}','type':'image/png','purpose':'any'} for n in (192,512)]}
     write('manifest.webmanifest',json.dumps(manifest,ensure_ascii=False))
     write('release.json',json.dumps({'sha':sha,'latest':editions[0]['date'] if editions else None,'count':len(editions),'preview':True}))

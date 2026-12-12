@@ -13,7 +13,7 @@ CONTACT = 'https://tally.so/embed/jeBxZR?alignLeft=1&hideTitle=1&transparentBack
 CONTACT_FALLBACK = 'https://tally.so/r/jeBxZR'
 SOCIAL_LINKS = ('https://www.instagram.com/celebreagent/', 'https://x.com/celebreagent')
 LIKES_ORIGIN = 'https://lgh-likes.celebreagent.workers.dev'
-BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manifest.webmanifest','release.json','robots.txt','.nojekyll','service-worker.js','assets/general.css','assets/general.webp','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/pwa.js','assets/likes.js'}
+BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manifest.webmanifest','release.json','robots.txt','.nojekyll','service-worker.js','assets/general.css','assets/general.webp','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/pwa.js','assets/likes.js','assets/reading.js'}
 
 TEST_FILES = {'assets/test-lecture.html','assets/test-lecture.css','assets/test-lecture.js'}
 
@@ -65,6 +65,7 @@ def inspect_site(folder,sha,dates,preview=True):
     need({i.get('src') for i in manifest.get('icons',[])}=={'/assets/icon-192.png','/assets/icon-512.png'},'icônes inattendues')
     css_url='/assets/general.css?v='+sha256((folder/'assets/general.css').read_bytes()).hexdigest()[:16]
     likes_url='/assets/likes.js?v='+sha256((folder/'assets/likes.js').read_bytes()).hexdigest()[:16]
+    reading_url='/assets/reading.js?v='+sha256((folder/'assets/reading.js').read_bytes()).hexdigest()[:16]
     for path in sorted(files):
         if not path.endswith('.html'):continue
         if path=='assets/test-lecture.html':
@@ -89,9 +90,10 @@ def inspect_site(folder,sha,dates,preview=True):
         need((f"connect-src 'self' {LIKES_ORIGIN};" in page)==likes_enabled,'politique CSP compteur inattendue')
         need(parser.nav==['/','/zone-archives.html','/zone-informations.html'],'navigation inattendue')
         need(page.count(f'<link rel="stylesheet" href="{css_url}">')==1,'version CSS absente ou divergente')
+        need(page.count(f'<script src="{reading_url}"></script>')==1,'script lecture absent ou divergent')
         need(('content="noindex, nofollow"' in page)==preview,'indexation inattendue')
         for link in parser.links:
-            if link==css_url or (likes_enabled and link==likes_url) or link==POLICY or (contact_allowed and link in (CONTACT,CONTACT_FALLBACK,*SOCIAL_LINKS)):continue
+            if link in (css_url,reading_url) or (likes_enabled and link==likes_url) or link==POLICY or (contact_allowed and link in (CONTACT,CONTACT_FALLBACK,*SOCIAL_LINKS)):continue
             u=urlsplit(link)
             need(not u.scheme and not u.netloc and not u.query and ('\\' not in link),'lien externe ou invalide')
             if not u.path:continue

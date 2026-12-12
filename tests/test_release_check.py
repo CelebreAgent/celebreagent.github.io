@@ -24,6 +24,7 @@ class ReleaseTest(unittest.TestCase):
         from hashlib import sha256
         version=sha256((self.out/'assets/general.css').read_bytes()).hexdigest()[:16]
         for p in self.out.rglob('*.html'):
+            if p.relative_to(self.out).as_posix()=='assets/test-lecture.html':continue
             self.assertIn(f'href="/assets/general.css?v={version}"',p.read_text())
         p=self.out/'assets/general.css';p.write_text(p.read_text()+'\n/* changed */')
         self.assertRaises(Blocked,self.check)
@@ -48,6 +49,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertNotIn('Mentions légales',page)
         expected='<footer>Fiction parodique, rédigée avec l’intelligence artificielle. Éditeur non professionnel. Aucun compte lecteur ni mesure d’audience. Hébergement : GitHub, Inc. Droit de réponse auprès de l’hébergeur. <a href="https://docs.github.com/fr/site-policy" rel="noreferrer">CGU et confidentialité de GitHub</a>.</footer>'
         for path in self.out.rglob('*.html'):
+            if path.relative_to(self.out).as_posix()=='assets/test-lecture.html':continue
             html=path.read_text(); self.assertEqual(html.count(expected),1)
             self.assertNotIn('Éditeur non professionnel',html.split('</main>',1)[0])
         self.assertNotIn('Adresse fictive',page)
