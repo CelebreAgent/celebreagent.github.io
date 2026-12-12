@@ -65,6 +65,20 @@ class ReleaseTest(unittest.TestCase):
         for p in self.out.rglob('*.html'):
             self.assertNotIn('<form ',p.read_text())
             self.assertEqual(p.read_text().count('<iframe '),int(p.name=='zone-informations.html'))
+    def test_social_links_public_information_only(self):
+        from scripts.release_check import SOCIAL_LINKS
+        build_candidate(self.out,self.src,SHA,self.approval())
+        for p in self.out.rglob('*.html'):
+            html=p.read_text()
+            for url in SOCIAL_LINKS:
+                self.assertEqual(html.count('href="'+url+'" rel="noreferrer"'),int(p.name=='zone-informations.html'))
+        p=self.out/'index.html';p.write_text(p.read_text().replace('</main>',f'<a href="{SOCIAL_LINKS[0]}" rel="noreferrer">Instagram</a></main>'))
+        self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
+    def test_social_links_no_external_resource(self):
+        from scripts.release_check import SOCIAL_LINKS
+        build_candidate(self.out,self.src,SHA,self.approval())
+        p=self.out/'zone-informations.html';p.write_text(p.read_text().replace('href="'+SOCIAL_LINKS[0]+'"','href="'+SOCIAL_LINKS[0]+'?tracking=1"'))
+        self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
     def test_contact_other_destination_blocked(self):
         from html import escape
         from scripts.release_check import CONTACT

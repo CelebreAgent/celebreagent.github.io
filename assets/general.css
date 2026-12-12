@@ -16,3 +16,5 @@ header nav{position:relative;z-index:3}
 #contenu{scroll-margin-top:calc(22svh + 200px)}
 @media(max-width:430px){header{--mast-pad-top:13px;--identity-height:32px;--hero-height:min(calc(100vw / 3),170px,20svh)}#contenu{scroll-margin-top:calc(20svh + 160px)}}
 @media(max-height:600px){header{--mast-font:clamp(1.7rem,5vw,2.4rem);--mast-pad-top:5px;--mast-pad-bottom:3px;--identity-height:22px;--hero-height:min(calc(100vw / 3),14svh)}header .identity{font-size:11px}#contenu{scroll-margin-top:calc(14svh + 145px)}}
+
+.social-follow{margin:2rem 0}.social-links{display:flex;flex-wrap:wrap;gap:12px}.social-links a{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:8px 18px;border:1px solid #5e624b;border-radius:8px;color:#1e2732;text-decoration:none;font:600 1rem/1.3 Arial,sans-serif}.social-links svg{width:24px;height:24px;flex-shrink:0}.social-links a:hover{background:#e8e4da}

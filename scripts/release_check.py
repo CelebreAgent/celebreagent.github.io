@@ -11,12 +11,13 @@ ORIGIN = 'https://celebreagent.github.io'
 POLICY = 'https://docs.github.com/fr/site-policy'
 CONTACT = 'https://tally.so/embed/jeBxZR?alignLeft=1&hideTitle=1&transparentBackground=1'
 CONTACT_FALLBACK = 'https://tally.so/r/jeBxZR'
+SOCIAL_LINKS = ('https://www.instagram.com/celebreagent/', 'https://x.com/celebreagent')
 LIKES_ORIGIN = 'https://lgh-likes.celebreagent.workers.dev'
 BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manifest.webmanifest','release.json','robots.txt','.nojekyll','service-worker.js','assets/general.css','assets/general.webp','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/pwa.js','assets/likes.js'}
 
 class Links(HTMLParser):
     def __init__(self, contact_allowed=False):
-        super().__init__(convert_charrefs=True); self.links=[]; self.nav=[]; self.in_nav=False; self.in_footer=False; self.contact_allowed=contact_allowed; self.contact_links=0; self.fallback_links=0
+        super().__init__(convert_charrefs=True); self.links=[]; self.nav=[]; self.in_nav=False; self.in_footer=False; self.contact_allowed=contact_allowed; self.contact_links=0; self.fallback_links=0; self.social_links=[]
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
         need(tag not in {'form','object','embed','base'},'élément HTML interdit')
@@ -35,6 +36,9 @@ class Links(HTMLParser):
                 if a[k]==CONTACT_FALLBACK:
                     need(tag=='a' and k=='href' and self.contact_allowed and not self.in_nav and not self.in_footer,'lien de contact interdit')
                     self.fallback_links+=1
+                if a[k] in SOCIAL_LINKS:
+                    need(tag=='a' and k=='href' and self.contact_allowed and not self.in_nav and not self.in_footer and 'noreferrer' in a.get('rel','').split(),'lien social interdit')
+                    self.social_links.append(a[k])
                 self.links.append(a[k]);
                 if tag=='a' and k=='href' and self.in_nav:self.nav.append(a[k])
     def handle_endtag(self,tag):
@@ -62,6 +66,7 @@ def inspect_site(folder,sha,dates,preview=True):
         contact_allowed=not preview and path=='zone-informations.html'
         page=(folder/path).read_text(encoding='utf-8'); parser=Links(contact_allowed); parser.feed(page)
         need(parser.contact_links==int(contact_allowed) and parser.fallback_links==int(contact_allowed),'contact inattendu ou manquant')
+        need(parser.social_links==(list(SOCIAL_LINKS) if contact_allowed else []),'liens sociaux inattendus ou manquants')
         need("form-action 'none'" in page and 'formsubmit.co' not in page.lower() and ('frame-src https://tally.so' in page)==contact_allowed,'politique CSP contact inattendue')
         like_day=dates[0] if not preview and dates and path=='index.html' else Path(path).stem if not preview and path.startswith('archives/') else None
         markers=re.findall(r'data-like-day="([^"]+)"',page)
@@ -75,7 +80,7 @@ def inspect_site(folder,sha,dates,preview=True):
         need(page.count(f'<link rel="stylesheet" href="{css_url}">')==1,'version CSS absente ou divergente')
         need(('content="noindex, nofollow"' in page)==preview,'indexation inattendue')
         for link in parser.links:
-            if link==css_url or (likes_enabled and link==likes_url) or link==POLICY or (contact_allowed and link in (CONTACT,CONTACT_FALLBACK)):continue
+            if link==css_url or (likes_enabled and link==likes_url) or link==POLICY or (contact_allowed and link in (CONTACT,CONTACT_FALLBACK,*SOCIAL_LINKS)):continue
             u=urlsplit(link)
             need(not u.scheme and not u.netloc and not u.query and ('\\' not in link),'lien externe ou invalide')
             if not u.path:continue
