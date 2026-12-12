@@ -71,7 +71,7 @@ def inspect_site(folder,sha,dates,preview=True):
             page=(folder/path).read_text(encoding='utf-8')
             parser=Links(); parser.feed(page)
             need('content="noindex, nofollow"' in page and "connect-src 'none'" in page and "form-action 'none'" in page,'isolation essai lecture absente')
-            need(not parser.nav and parser.links==['/assets/general.css','/assets/test-lecture.css','/assets/test-lecture.js','#contenu'],'liens essai lecture inattendus')
+            need(not parser.nav and parser.links==['/assets/general.css','/assets/test-lecture.css?v=2','/assets/test-lecture.js?v=2','#contenu','/assets/general.webp'],'liens essai lecture inattendus')
             need(not re.search(r'data-like-day|data-archive-like-day|tally\.so|service-worker',page),'interaction essai lecture inattendue')
             continue
         contact_allowed=not preview and path=='zone-informations.html'
