@@ -111,6 +111,14 @@ def previous_verified(existing, published, rows, approval, fetch=fetch_public):
         git('merge-base','--is-ancestor',sha,head())
     for path,day in [('index.html',days[0])]+[(f'archives/{d}.html',d) for d in days]:
         page=fetch(path).decode('utf-8');expected=article(existing[day])
+        # Correction exceptionnelle du titre du 10 décembre 2026, autorisée le 12 décembre.
+        # Le texte complet, la date et tous les autres contrôles restent strictement identiques.
+        if expected not in page and day=='2026-12-10' and existing[day]['title']=='L’art de rester debout':
+            previous={**existing[day], 'title':'Les fauteuils de Paris et les chaises du Kremlin'}
+            if git('rev-parse','--is-shallow-repository')=='true':git('fetch','--unshallow','--no-tags','origin','main')
+            historical=json.loads(git('show',sha+':editions/2026-12-10.json'))
+            need(historical==previous,'correction exceptionnelle : édition antérieure divergente')
+            expected=article(previous)
         need(page.count('<article>')==1 and page.count('</article>')==1 and expected in page,'discours public précédent divergent : '+path)
     listing=fetch('zone-archives.html').decode('utf-8')
     need(re.findall(r'href="/archives/(\d{4}-\d{2}-\d{2})\.html"',listing)==days,'archives publiques précédentes divergentes')
