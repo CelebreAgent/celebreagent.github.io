@@ -3,6 +3,7 @@ Aucun appel réseau, aucune modification du registre. À activer uniquement apr�
 autorisation explicite et audit des ressources. LGH.10 est un suivi distinct.
 """
 from pathlib import Path
+from hashlib import sha256
 import json, re
 from scripts.build import build, load_editions
 from scripts.prepare import need
@@ -33,10 +34,18 @@ def build_candidate(output, source, sha, approval):
         day=days[0] if p.name=='index.html' else p.stem if p.parent.name=='archives' else None
         if day:
             need(day in days and text.count('</article>')==1,'édition du bouton inattendue')
-            reaction=f'<div class="reaction" data-like-day="{day}"><button type="button" class="like-button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg> J’apprécie <span class="like-count">…</span></button><span class="like-status" role="status"></span></div>'
+            reaction=f'<div class="reaction" data-like-day="{day}"><button type="button" class="like-button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg> Bien dit, mon Général ! <span class="like-count">…</span></button><span class="like-status" role="status"></span></div>'
             text=text.replace('</article>','</article>'+reaction)
+        if p.name=='zone-archives.html':
+            def archive_reaction(match):
+                day=match.group(1)
+                return match.group(0)[:-5]+f'<span class="archive-reaction" data-archive-like-day="{day}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg><span class="like-count" aria-label="Nombre de marques d’appréciation">…</span></span></li>'
+            text,n=re.subn(r'<li><a href="/archives/(\d{4}-\d{2}-\d{2})\.html">.*?</a></li>',archive_reaction,text)
+            need(n==len(days),'compteurs archives incomplets')
+        if day or p.name=='zone-archives.html':
             text=text.replace("connect-src 'self';",f"connect-src 'self' {LIKES_ORIGIN};")
-            text=text.replace('</head>','<script src="/assets/likes.js" defer></script></head>')
+            version=sha256((output/'assets/likes.js').read_bytes()).hexdigest()[:16]
+            text=text.replace('</head>',f'<script src="/assets/likes.js?v={version}" defer></script></head>')
         old_footer='<footer>Fiction parodique, rédigée avec l’intelligence artificielle.</footer>'
         need(old_footer in text,'pied de page inattendu')
         text=text.replace(old_footer,'<footer>Fiction parodique, rédigée avec l’intelligence artificielle. Éditeur non professionnel. Aucun compte lecteur ni mesure d’audience. Hébergement : GitHub, Inc. Droit de réponse auprès de l’hébergeur. <a href="https://docs.github.com/fr/site-policy" rel="noreferrer">CGU et confidentialité de GitHub</a>.</footer>')

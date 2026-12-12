@@ -56,6 +56,7 @@ def inspect_site(folder,sha,dates,preview=True):
     need(manifest.get('start_url')=='/' and manifest.get('scope')=='/' and manifest.get('display')=='standalone','manifest inattendu')
     need({i.get('src') for i in manifest.get('icons',[])}=={'/assets/icon-192.png','/assets/icon-512.png'},'icônes inattendues')
     css_url='/assets/general.css?v='+sha256((folder/'assets/general.css').read_bytes()).hexdigest()[:16]
+    likes_url='/assets/likes.js?v='+sha256((folder/'assets/likes.js').read_bytes()).hexdigest()[:16]
     for path in sorted(files):
         if not path.endswith('.html'):continue
         contact_allowed=not preview and path=='zone-informations.html'
@@ -65,13 +66,16 @@ def inspect_site(folder,sha,dates,preview=True):
         like_day=dates[0] if not preview and dates and path=='index.html' else Path(path).stem if not preview and path.startswith('archives/') else None
         markers=re.findall(r'data-like-day="([^"]+)"',page)
         need(markers==([like_day] if like_day else []),'date du compteur inattendue')
-        need(page.count('<script src="/assets/likes.js" defer></script>')==int(bool(like_day)),'script compteur inattendu')
-        need((f"connect-src 'self' {LIKES_ORIGIN};" in page)==bool(like_day),'politique CSP compteur inattendue')
+        archive_counts=not preview and path=='zone-archives.html'
+        need(re.findall(r'data-archive-like-day="([^"]+)"',page)==(dates if archive_counts else []),'compteurs archives divergents')
+        likes_enabled=bool(like_day or archive_counts)
+        need(page.count(f'<script src="{likes_url}" defer></script>')==int(likes_enabled),'script compteur inattendu')
+        need((f"connect-src 'self' {LIKES_ORIGIN};" in page)==likes_enabled,'politique CSP compteur inattendue')
         need(parser.nav==['/','/zone-archives.html','/zone-informations.html'],'navigation inattendue')
         need(page.count(f'<link rel="stylesheet" href="{css_url}">')==1,'version CSS absente ou divergente')
         need(('content="noindex, nofollow"' in page)==preview,'indexation inattendue')
         for link in parser.links:
-            if link==css_url or link==POLICY or (contact_allowed and link in (CONTACT,CONTACT_FALLBACK)):continue
+            if link==css_url or (likes_enabled and link==likes_url) or link==POLICY or (contact_allowed and link in (CONTACT,CONTACT_FALLBACK)):continue
             u=urlsplit(link)
             need(not u.scheme and not u.netloc and not u.query and ('\\' not in link),'lien externe ou invalide')
             if not u.path:continue

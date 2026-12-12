@@ -84,10 +84,22 @@ class ReleaseTest(unittest.TestCase):
             html=p.read_text()
             expected=p.name in ('index.html',self.day+'.html')
             self.assertEqual(html.count(f'data-like-day="{self.day}"'),int(expected))
-            self.assertEqual(LIKES_ORIGIN in html,expected)
-            self.assertEqual('/assets/likes.js' in html,expected)
+            self.assertEqual(html.count(f'data-archive-like-day="{self.day}"'),int(p.name=='zone-archives.html'))
+            self.assertEqual(LIKES_ORIGIN in html,expected or p.name=='zone-archives.html')
+            self.assertEqual('/assets/likes.js?v=' in html,expected or p.name=='zone-archives.html')
+            if expected:self.assertIn('Bien dit, mon Général !',html)
         p=self.out/'index.html';p.write_text(p.read_text().replace('data-like-day="'+self.day+'"','data-like-day="2020-01-02"'))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
+    def test_archive_counters_order(self):
+        older='2019-12-31'
+        (self.src/(older+'.json')).write_text(json.dumps({'date':older,'title':'Autre','movements':[['mot '*140] for _ in range(3)]}))
+        approval=self.approval();approval['approved_dates']=[self.day,older]
+        build_candidate(self.out,self.src,SHA,approval)
+        p=self.out/'zone-archives.html';html=p.read_text()
+        self.assertEqual(re.findall(r'data-archive-like-day="([^"]+)"',html),[self.day,older])
+        self.assertNotIn('class="like-button"',html)
+        p.write_text(html.replace('data-archive-like-day="'+older+'"','data-archive-like-day="'+self.day+'"'))
+        self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day,older],False)
     def test_likes_absent_preview(self):
         for p in self.out.rglob('*.html'):
             self.assertNotIn('data-like-day',p.read_text())
