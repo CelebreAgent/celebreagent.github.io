@@ -119,6 +119,14 @@ def previous_verified(existing, published, rows, approval, fetch=fetch_public):
             historical=json.loads(git('show',sha+':editions/2026-12-10.json'))
             need(historical==previous,'correction exceptionnelle : édition antérieure divergente')
             expected=article(previous)
+        # Correction exceptionnelle du titre du 12 décembre 2026, autorisée par le fondateur.
+        # Aucun changement du texte ni de la date ; contrôle exact de l'édition historique.
+        if expected not in page and day=='2026-12-12' and existing[day]['title']=="L'intelligence artificielle et les imbéciles naturels":
+            previous={**existing[day], 'title':"L'intelligence artificielle et le mystère du géranium"}
+            if git('rev-parse','--is-shallow-repository')=='true':git('fetch','--unshallow','--no-tags','origin','main')
+            historical=json.loads(git('show',sha+':editions/2026-12-12.json'))
+            need(historical==previous,'correction exceptionnelle : édition antérieure divergente')
+            expected=article(previous)
         need(page.count('<article>')==1 and page.count('</article>')==1 and expected in page,'discours public précédent divergent : '+path)
     listing=fetch('zone-archives.html').decode('utf-8')
     need(re.findall(r'href="/archives/(\d{4}-\d{2}-\d{2})\.html"',listing)==days,'archives publiques précédentes divergentes')
