@@ -25,6 +25,7 @@ def build_candidate(output, source, sha, approval):
     build(Path(output),Path(source),sha)
     output=Path(output)
     for p in output.rglob('*.html'):
+        if p.relative_to(output).as_posix()=='assets/test-lecture.html':continue
         text=p.read_text(encoding='utf-8').replace('<meta name="robots" content="noindex, nofollow">','')
         if p.name=='zone-informations.html':
             old='<p class="notice">Prévisualisation privée. Mentions légales définitives et formalité auprès de l’hébergeur à compléter avant ouverture publique.</p>'

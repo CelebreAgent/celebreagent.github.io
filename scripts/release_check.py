@@ -15,6 +15,8 @@ SOCIAL_LINKS = ('https://www.instagram.com/celebreagent/', 'https://x.com/celebr
 LIKES_ORIGIN = 'https://lgh-likes.celebreagent.workers.dev'
 BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manifest.webmanifest','release.json','robots.txt','.nojekyll','service-worker.js','assets/general.css','assets/general.webp','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/pwa.js','assets/likes.js'}
 
+TEST_FILES = {'assets/test-lecture.html','assets/test-lecture.css','assets/test-lecture.js'}
+
 class Links(HTMLParser):
     def __init__(self, contact_allowed=False):
         super().__init__(convert_charrefs=True); self.links=[]; self.nav=[]; self.in_nav=False; self.in_footer=False; self.contact_allowed=contact_allowed; self.contact_links=0; self.fallback_links=0; self.social_links=[]
@@ -53,6 +55,8 @@ def inspect_site(folder,sha,dates,preview=True):
     files={p.relative_to(folder).as_posix() for p in folder.rglob('*') if p.is_file()}
     need(not any(p.is_symlink() for p in folder.rglob('*')),'lien symbolique interdit')
     expected=BASE_FILES|{f'archives/{d}.html' for d in dates}
+    if files & TEST_FILES:
+        expected |= TEST_FILES
     need(files==expected,'fichiers compilés inattendus ou manquants')
     release=json.loads((folder/'release.json').read_text(encoding='utf-8'))
     need(release=={'sha':sha,'latest':dates[0] if dates else None,'count':len(dates),'preview':preview},'release incohérente')
@@ -63,6 +67,13 @@ def inspect_site(folder,sha,dates,preview=True):
     likes_url='/assets/likes.js?v='+sha256((folder/'assets/likes.js').read_bytes()).hexdigest()[:16]
     for path in sorted(files):
         if not path.endswith('.html'):continue
+        if path=='assets/test-lecture.html':
+            page=(folder/path).read_text(encoding='utf-8')
+            parser=Links(); parser.feed(page)
+            need('content="noindex, nofollow"' in page and "connect-src 'none'" in page and "form-action 'none'" in page,'isolation essai lecture absente')
+            need(not parser.nav and parser.links==['/assets/general.css','/assets/test-lecture.css','/assets/test-lecture.js','#contenu'],'liens essai lecture inattendus')
+            need(not re.search(r'data-like-day|data-archive-like-day|tally\.so|service-worker',page),'interaction essai lecture inattendue')
+            continue
         contact_allowed=not preview and path=='zone-informations.html'
         page=(folder/path).read_text(encoding='utf-8'); parser=Links(contact_allowed); parser.feed(page)
         need(parser.contact_links==int(contact_allowed) and parser.fallback_links==int(contact_allowed),'contact inattendu ou manquant')
