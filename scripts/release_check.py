@@ -94,7 +94,7 @@ def inspect_site(folder,sha,dates,preview=True):
             page=(folder/path).read_text(encoding='utf-8')
             parser=Links(); parser.feed(page)
             need('content="noindex, nofollow"' in page and "connect-src 'none'" in page and "form-action 'none'" in page,'isolation mots croisés absente')
-            need(not parser.nav and parser.links==['/assets/mots-croises.css?v=1','/assets/mots-croises.js?v=1','/assets/general.webp'],'liens mots croisés inattendus')
+            need(not parser.nav and parser.links==['/assets/mots-croises.css?v=1','/assets/mots-croises.js?v=2','/assets/general.webp'],'liens mots croisés inattendus')
             need(not re.search(r'data-like-day|data-archive-like-day|tally\.so|service-worker',page),'interaction mots croisés inattendue')
             continue
         if path=='assets/test-lecture.html':
