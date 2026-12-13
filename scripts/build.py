@@ -48,13 +48,17 @@ def reading_controls(minutes=None):
     progress='<progress class="reading-progress" id="reading-progress" max="100" value="0" aria-label="Progression de lecture"></progress>' if minutes is not None else ''
     return progress+f'<div class="reading-tools" id="reading-tools" hidden>{duration}<div class="reading-controls">{sizes}<label class="reading-theme-label" for="reading-theme">Mode <select id="reading-theme" aria-label="Mode de lecture"><option value="auto">Auto</option><option value="day">Jour</option><option value="night">Nuit</option></select></label></div><span class="reading-sr-only" id="reading-status" role="status"></span></div>'
 
+def back_to_top(minutes=None):
+    if minutes is None:return ''
+    return '<div class="reading-float"><button type="button" class="back-to-top" id="back-to-top" aria-label="Retour en haut de page" title="Retour en haut de page" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>'
+
 def reading_minutes(edition):
     words=sum(len(p.split()) for m in edition['movements'] for p in m)
     return max(1,(words+199)//200)
 
 def render(title, content, active, minutes=None):
     nav=''.join(f'<a href="{href}"'+(' aria-current="page"' if name==active else '')+f'><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{NAV_ICONS[name]}</svg><span>{name}</span></a>' for name,href in NAV)
-    page=Template((ROOT/'templates/page.html').read_text(encoding='utf-8')).substitute(title=escape(title),content=reading_controls(minutes)+content,navigation=nav)
+    page=Template((ROOT/'templates/page.html').read_text(encoding='utf-8')).substitute(title=escape(title),content=reading_controls(minutes)+content+back_to_top(minutes),navigation=nav)
     version=sha256((ROOT/'assets/general.css').read_bytes()).hexdigest()[:16]
     reading_version=sha256((ROOT/'assets/reading.js').read_bytes()).hexdigest()[:16]
     return page.replace('href="/assets/general.css"',f'href="/assets/general.css?v={version}"').replace('src="/assets/reading.js"',f'src="/assets/reading.js?v={reading_version}"')

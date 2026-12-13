@@ -78,6 +78,11 @@ class ReleaseTest(unittest.TestCase):
                     self.assertIn('href="'+url+'" rel="noreferrer" aria-label=',html.split('</header>',1)[0])
         p=self.out/'index.html';p.write_text(p.read_text().replace('</main>',f'<a href="{SOCIAL_LINKS[0]}" rel="noreferrer">Instagram</a></main>'))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
+    def test_public_back_to_top_on_discourses_only(self):
+        build_candidate(self.out,self.src,SHA,self.approval())
+        for p in self.out.rglob('*.html'):
+            self.assertEqual(p.read_text().count('id="back-to-top"'),int(p.name in ('index.html',self.day+'.html')))
+
     def test_common_masthead_identical(self):
         build_candidate(self.out,self.src,SHA,self.approval())
         pages=['index.html','zone-archives.html','zone-informations.html',f'archives/{self.day}.html']

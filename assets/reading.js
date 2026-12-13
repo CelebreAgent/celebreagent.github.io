@@ -50,6 +50,25 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) syncPortrait(); });
       syncPortrait();
     }
+    const topButton = document.getElementById('back-to-top');
+    if (article && topButton) {
+      function syncBackToTop() {
+        topButton.hidden = window.scrollY < Math.max(240, window.innerHeight * 0.65);
+      }
+      topButton.addEventListener('click', () => {
+        const masthead = header && header.querySelector('.masthead');
+        if (masthead) {
+          masthead.setAttribute('tabindex', '-1');
+          masthead.focus({preventScroll: true});
+        }
+        window.scrollTo(0, 0);
+        syncBackToTop();
+      });
+      window.addEventListener('scroll', syncBackToTop, {passive: true});
+      window.addEventListener('resize', syncBackToTop);
+      window.addEventListener('pageshow', syncBackToTop);
+      syncBackToTop();
+    }
     if (!tools || !select) return;
     if (article && article.querySelector('.date')) article.querySelector('.date').after(tools);
     tools.hidden = false;

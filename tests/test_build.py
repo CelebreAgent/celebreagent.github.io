@@ -37,6 +37,20 @@ class BuildTest(unittest.TestCase):
         self.assertIn('id="reading-theme"',listing)
         self.assertNotIn('id="reading-smaller"',listing)
 
+    def test_back_to_top_only_on_discourses(self):
+        from scripts.build import render, reading_minutes
+        e=self.example()
+        html=render(e['title'],article(e),'Zone Grise',reading_minutes(e))
+        self.assertEqual(html.count('id="back-to-top"'),1)
+        self.assertIn('aria-label="Retour en haut de page" title="Retour en haut de page" hidden',html)
+        for zone in ('Zone Grise','Zone Archives','Zone Informations'):
+            self.assertNotIn('id="back-to-top"',render(zone,'<h1>Test</h1>',zone))
+        js=(ROOT/'assets/reading.js').read_text(encoding='utf-8')
+        css=(ROOT/'assets/general.css').read_text(encoding='utf-8')
+        self.assertIn('window.scrollTo(0, 0)',js)
+        self.assertIn('topButton.hidden = window.scrollY < Math.max(240, window.innerHeight * 0.65)',js)
+        self.assertIn('.back-to-top[hidden]{display:none}',css)
+
     def test_retracted_portrait_has_explicit_paint_guard(self):
         css=(ROOT/'assets/general.css').read_text(encoding='utf-8')
         js=(ROOT/'assets/reading.js').read_text(encoding='utf-8')
