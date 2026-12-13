@@ -19,7 +19,7 @@ BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manife
 TEST_FILES = {'assets/test-lecture.html','assets/test-lecture.css','assets/test-lecture.js'}
 
 NAV_PATHS = ['/','/zone-archives.html','/assets/mots-croises.html','/zone-informations.html']
-CROSSWORD_FILES = {'assets/mots-croises.html','assets/mots-croises.css','assets/mots-croises.js'}
+CROSSWORD_FILES = {'assets/mots-croises.html','assets/mots-croises.css','assets/mots-croises.js','assets/mots-croises-editions.js'}
 
 class Links(HTMLParser):
     def __init__(self, contact_allowed=False):
@@ -88,13 +88,14 @@ def inspect_site(folder,sha,dates,preview=True):
     css_url='/assets/general.css?v='+sha256((folder/'assets/general.css').read_bytes()).hexdigest()[:16]
     likes_url='/assets/likes.js?v='+sha256((folder/'assets/likes.js').read_bytes()).hexdigest()[:16]
     reading_url='/assets/reading.js?v='+sha256((folder/'assets/reading.js').read_bytes()).hexdigest()[:16]
+    catalog_url='/assets/mots-croises-editions.js?v='+sha256((folder/'assets/mots-croises-editions.js').read_bytes()).hexdigest()[:16]
     for path in sorted(files):
         if not path.endswith('.html'):continue
         if path=='assets/mots-croises.html':
             page=(folder/path).read_text(encoding='utf-8')
             parser=Links(); parser.feed(page)
             need('content="noindex, nofollow"' in page and "connect-src 'none'" in page and "form-action 'none'" in page,'isolation mots croisés absente')
-            need(parser.nav==NAV_PATHS and parser.links==['/assets/mots-croises.css?v=2','/assets/mots-croises.js?v=2','/assets/general.webp']+NAV_PATHS,'liens mots croisés inattendus')
+            need(parser.nav==NAV_PATHS and parser.links==['/assets/mots-croises.css?v=3',catalog_url,'/assets/mots-croises.js?v=3','/assets/general.webp']+NAV_PATHS,'liens mots croisés inattendus')
             need(page.count('aria-current="page"')==1 and 'href="/assets/mots-croises.html" aria-current="page"' in page,'zone croisée active absente')
             need(not re.search(r'data-like-day|data-archive-like-day|tally\.so|service-worker',page),'interaction mots croisés inattendue')
             continue

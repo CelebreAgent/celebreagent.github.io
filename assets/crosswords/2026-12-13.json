@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "date": "2026-12-13",
+  "number": 1,
+  "title": "Les mots croisés du Général",
+  "quote": "Pour une fois, mes chers compatriotes, je vous demande de remplir des cases plutôt que des urnes.",
+  "size": 12,
+  "sources": [
+    "2026-12-09",
+    "2026-12-10",
+    "2026-12-11",
+    "2026-12-12",
+    "2026-12-13"
+  ],
+  "entries": [
+    {
+      "answer": "FAUTEUIL",
+      "row": 6,
+      "col": 2,
+      "direction": "H",
+      "clue": "Meuble de la République qui, à mes yeux, possède parfois davantage de qualités que son occupant.",
+      "source": "2026-12-10"
+    },
+    {
+      "answer": "UKRAINE",
+      "row": 0,
+      "col": 6,
+      "direction": "V",
+      "clue": "Nation que je refuse de voir traitée comme une chaise supplémentaire à la table des grandes puissances.",
+      "source": "2026-12-10"
+    },
+    {
+      "answer": "CALENDRIER",
+      "row": 2,
+      "col": 0,
+      "direction": "H",
+      "clue": "Instrument de stratégie présidentielle : il permet de chercher deux dimanches avant de chercher un projet pour la France.",
+      "source": "2026-12-09"
+    },
+    {
+      "answer": "GERANIUM",
+      "row": 1,
+      "col": 8,
+      "direction": "V",
+      "clue": "Fleur que j’ai prié Octet de retirer de ma fenêtre après une singulière affaire de renseignement.",
+      "source": "2026-12-12"
+    },
+    {
+      "answer": "PRIMAIRE",
+      "row": 4,
+      "col": 4,
+      "direction": "H",
+      "clue": "Manœuvre destinée à réunir des forces, à condition toutefois que les forces acceptent de se réunir.",
+      "source": "2026-12-13"
+    },
+    {
+      "answer": "MITTERRAND",
+      "row": 0,
+      "col": 11,
+      "direction": "V",
+      "clue": "En décembre 1965, il m'obligea à retourner devant les Français. Quelle idée !",
+      "source": "2026-12-09"
+    },
+    {
+      "answer": "KREMLIN",
+      "row": 8,
+      "col": 5,
+      "direction": "H",
+      "clue": "Adresse moscovite où, à en croire mes sarcasmes, on aimerait installer un jury d’admission à l’Élysée.",
+      "source": "2026-12-11"
+    },
+    {
+      "answer": "MAYOTTE",
+      "row": 5,
+      "col": 3,
+      "direction": "V",
+      "clue": "Île où Madame Le Pen se trouvait lorsque nos prétendants entreprirent leurs grandes manœuvres.",
+      "source": "2026-12-13"
+    },
+    {
+      "answer": "MARTINIQUE",
+      "row": 10,
+      "col": 0,
+      "direction": "H",
+      "clue": "Étape antillaise de Monsieur Mélenchon dans les grandes manœuvres du dimanche.",
+      "source": "2026-12-13"
+    },
+    {
+      "answer": "KANT",
+      "row": 8,
+      "col": 5,
+      "direction": "V",
+      "clue": "Philosophe de Königsberg : il cherchait ce que l’homme pouvait connaître, non ce qu’on pouvait lui faire croire.",
+      "source": "2026-12-11"
+    },
+    {
+      "answer": "TELEX",
+      "row": 0,
+      "col": 2,
+      "direction": "V",
+      "clue": "Le téléphone vert de 1966 n’en était pas un. Voilà ce qu’il était en réalité.",
+      "source": "2026-12-13"
+    },
+    {
+      "answer": "OCTET",
+      "row": 0,
+      "col": 0,
+      "direction": "H",
+      "clue": "Mon indispensable aide de camp. Je le soupçonne cependant de partialité lorsqu’il me donne raison.",
+      "source": "2026-12-12"
+    },
+    {
+      "answer": "ENIGMA",
+      "row": 6,
+      "col": 0,
+      "direction": "V",
+      "clue": "Machine allemande dont les cryptologues percèrent les secrets. Nos candidats constituent-ils une énigme plus redoutable ?",
+      "source": "2026-12-12"
+    }
+  ]
+}

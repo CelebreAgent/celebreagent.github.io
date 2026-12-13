@@ -6,6 +6,7 @@ from pathlib import Path
 from string import Template
 from zoneinfo import ZoneInfo
 import argparse, json, re, shutil
+from scripts.crosswords import catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 SECTIONS = ('La colère', 'Le mystère', 'Tout cela me rappelle…')
@@ -91,13 +92,16 @@ def build(output,source=None,sha='local'):
     output.mkdir(parents=True)
     def write(path,text):
         p=output/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text,encoding='utf-8')
-    shutil.copytree(ROOT/'assets',output/'assets',ignore=shutil.ignore_patterns('service-worker.js','archive-thumbs','audio'))
+    shutil.copytree(ROOT/'assets',output/'assets',ignore=shutil.ignore_patterns('service-worker.js','archive-thumbs','audio','crosswords'))
     shutil.copyfile(ROOT/'assets/service-worker.js',output/'service-worker.js')
     crossword=output/'assets/mots-croises.html'
     text=crossword.read_text(encoding='utf-8')
     marker='<!-- NAVIGATION_LGH -->'
     if text.count(marker)!=1:raise ValueError('Menu Zone Croisée absent ou dupliqué')
-    crossword.write_text(text.replace(marker,navigation('Zone Croisée')),encoding='utf-8')
+    editions_js=catalog(ROOT/'assets'/'crosswords')
+    write('assets/mots-croises-editions.js',editions_js)
+    version=sha256(editions_js.encode('utf-8')).hexdigest()[:16]
+    crossword.write_text(text.replace(marker,navigation('Zone Croisée')).replace('CATALOG_VERSION',version),encoding='utf-8')
     audio_days=set()
     for edition in editions:
         day=edition['date']; audio=ROOT/'assets'/'audio'/f'{day}.mp3'

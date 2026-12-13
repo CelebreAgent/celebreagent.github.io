@@ -1,10 +1,26 @@
 'use strict';
-const data=[["FAUTEUIL",6,2,0,"Meuble de la République qui, à mes yeux, possède parfois davantage de qualités que son occupant.",10],["UKRAINE",0,6,1,"Nation que je refuse de voir traitée comme une chaise supplémentaire à la table des grandes puissances.",10],["CALENDRIER",2,0,0,"Instrument de stratégie présidentielle : il permet de chercher deux dimanches avant de chercher un projet pour la France.",9],["GERANIUM",1,8,1,"Fleur que j’ai prié Octet de retirer de ma fenêtre après une singulière affaire de renseignement.",12],["PRIMAIRE",4,4,0,"Manœuvre destinée à réunir des forces, à condition toutefois que les forces acceptent de se réunir.",13],["MITTERRAND",0,11,1,"En décembre 1965, il m'obligea à retourner devant les Français. Quelle idée !",9],["KREMLIN",8,5,0,"Adresse moscovite où, à en croire mes sarcasmes, on aimerait installer un jury d’admission à l’Élysée.",11],["MAYOTTE",5,3,1,"Île où Madame Le Pen se trouvait lorsque nos prétendants entreprirent leurs grandes manœuvres.",13],["MARTINIQUE",10,0,0,"Étape antillaise de Monsieur Mélenchon dans les grandes manœuvres du dimanche.",13],["KANT",8,5,1,"Philosophe de Königsberg : il cherchait ce que l’homme pouvait connaître, non ce qu’on pouvait lui faire croire.",11],["TELEX",0,2,1,"Le téléphone vert de 1966 n’en était pas un. Voilà ce qu’il était en réalité.",13],["OCTET",0,0,0,"Mon indispensable aide de camp. Je le soupçonne cependant de partialité lorsqu’il me donne raison.",12],["ENIGMA",6,0,1,"Machine allemande dont les cryptologues percèrent les secrets. Nos candidats constituent-ils une énigme plus redoutable ?",12]];
+const requested=new URLSearchParams(location.search).get('date');
+const index=Math.max(0,CROSSWORD_EDITIONS.findIndex(e=>e.date===requested));
+const puzzle=CROSSWORD_EDITIONS[index];
+const data=puzzle.entries.map(e=>[e.answer,e.row,e.col,e.direction==='V'?1:0,e.clue,e.source]);
+const formatDate=d=>new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
+const picker=document.getElementById('edition-picker');
+const go=i=>{if(i>=0&&i<CROSSWORD_EDITIONS.length)location.assign(location.pathname+'?date='+CROSSWORD_EDITIONS[i].date)};
+for(const e of CROSSWORD_EDITIONS){const o=document.createElement('option');o.value=e.date;o.textContent=formatDate(e.date)+' · N° '+e.number;picker.append(o)}
+picker.value=puzzle.date;
+picker.addEventListener('change',()=>go(CROSSWORD_EDITIONS.findIndex(e=>e.date===picker.value)));
+const older=document.getElementById('older'),newer=document.getElementById('newer');
+older.disabled=index===CROSSWORD_EDITIONS.length-1;newer.disabled=index===0;
+older.addEventListener('click',()=>go(index+1));newer.addEventListener('click',()=>go(index-1));
+document.getElementById('edition-number').textContent='LE RENDEZ-VOUS DU DIMANCHE · N° '+puzzle.number;
+document.getElementById('edition-date').textContent=formatDate(puzzle.date);
+document.getElementById('edition-quote').textContent='« '+puzzle.quote+' »';
+document.getElementById('edition-intro').textContent=puzzle.entries.length+' mots tirés de '+puzzle.sources.length+' discours. Touchez une définition, puis saisissez les lettres. Les accents ne comptent pas.';
 // Une partie par date et version de grille, uniquement sur cet appareil.
-const edition=document.body.dataset.crosswordDate;
+const edition=puzzle.date;
 const storageKey='lgh:mots-croises:v1:'+edition;
 const storageStatus=document.getElementById('storage-status');
-const size=12, grid=document.getElementById('grid'),clues=document.getElementById('clues'),current=document.getElementById('current'),feedback=document.getElementById('feedback'),progress=document.getElementById('progress');
+const size=puzzle.size, grid=document.getElementById('grid'),clues=document.getElementById('clues'),current=document.getElementById('current'),feedback=document.getElementById('feedback'),progress=document.getElementById('progress');
 const key=(r,c)=>r+','+c;
 const entries=data.map(([word,r,c,d,clue,day])=>({word,r,c,d,clue,day,keys:Array.from(word,(_,i)=>key(r+d*i,c+(1-d)*i))})).sort((a,b)=>a.r-b.r||a.c-b.c||a.d-b.d);
 const letters=new Map(),starts=new Map(),cells=new Map();let n=0,active=null,selected=null;

@@ -26,7 +26,8 @@ class ReleaseTest(unittest.TestCase):
             self.assertEqual(page.count('aria-current="page"'),1)
         p=self.out/'assets/mots-croises.html'
         self.assertIn("connect-src 'none'",p.read_text())
-        self.assertIn('data-crossword-date="2026-12-13"',p.read_text())
+        self.assertIn('id="edition-picker"',p.read_text())
+        self.assertIn('"date":"2026-12-13"',(self.out/'assets/mots-croises-editions.js').read_text())
         self.assertIn('assets/mots-croises.html',self.check())
         p.write_text(p.read_text().replace('href="/zone-archives.html"','href="https://example.org/"'))
         self.assertRaises(Blocked,self.check)
