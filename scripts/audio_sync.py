@@ -47,8 +47,10 @@ def verify_mp3(path):
     need(all(re.fullmatch(r'Lavf[0-9.]+|LAME[0-9.]+|Lavc[0-9.]+(?: libmp3lame)?',str(v)) for obj in [fmt,*streams] for v in obj.get('tags',{}).values()),'métadonnées encodeur inattendues')
 
 def run():
+    print('LGH13 : contrôle du contexte',flush=True)
     approval=gate();sha=head();need(sha==os.getenv('GITHUB_SHA'),'SHA initial divergent');remote_head(sha)
     approved=manifest(os.getenv('AUDIO_MANIFEST',''))
+    print('LGH13 : lecture des archives et du registre',flush=True)
     token=get_token(production=True)
     rows,raw,docs=snapshot(token)
     days=[e['date'] for e in load_editions(ROOT/'editions')]
@@ -56,6 +58,7 @@ def run():
     latest=days[0]
     existing,published,_=read_current(ROOT/'editions',rows,docs,latest)
     need(set(existing)==published and set(approved)<=published,'audio réservé aux discours publiés')
+    print('LGH13 : contrôle de la version servie',flush=True)
     previous_verified(existing,published,rows,approval)
     changed=[]
     with TemporaryDirectory() as tmp:
@@ -64,9 +67,13 @@ def run():
             if dest.exists():
                 need(not dest.is_symlink() and sha256(dest.read_bytes()).hexdigest()==digest,'audio existant différent : remplacement explicite requis')
                 continue
+            print('LGH13 : téléchargement et empreinte '+day,flush=True)
             data=source_bytes(token,day,digest)
-            p=Path(tmp)/dest.name;p.write_bytes(data);verify_mp3(p)
+            p=Path(tmp)/dest.name;p.write_bytes(data)
+            print('LGH13 : validation du MP3',flush=True)
+            verify_mp3(p)
             changed.append((p,dest))
+        print('LGH13 : contrôle final du registre',flush=True)
         need(snapshot(token)==(rows,raw,docs),'registre modifié pendant la synchronisation')
         remote_head(sha)
         for p,dest in changed:
@@ -85,5 +92,5 @@ def run():
 if __name__=='__main__':
     try:run()
     except (Blocked,ValueError,TypeError,KeyError,OSError,subprocess.SubprocessError) as e:
-        print('ARRÊT LGH13 : '+(str(e) if isinstance(e,Blocked) else 'contrôle audio ou configuration en échec'))
+        print('ARRÊT LGH13 : '+(str(e) if isinstance(e,Blocked) else 'contrôle audio ou configuration en échec ('+type(e).__name__+')'))
         raise SystemExit(1) from None
