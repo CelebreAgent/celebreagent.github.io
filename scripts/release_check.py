@@ -18,6 +18,8 @@ BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manife
 
 TEST_FILES = {'assets/test-lecture.html','assets/test-lecture.css','assets/test-lecture.js'}
 
+CROSSWORD_FILES = {'assets/mots-croises.html','assets/mots-croises.css','assets/mots-croises.js'}
+
 class Links(HTMLParser):
     def __init__(self, contact_allowed=False):
         super().__init__(convert_charrefs=True); self.links=[]; self.nav=[]; self.in_nav=False; self.in_footer=False; self.contact_allowed=contact_allowed; self.contact_links=0; self.fallback_links=0; self.social_links=[]; self.header_social_links=[]; self.in_header=False; self.in_main=False
@@ -75,6 +77,8 @@ def inspect_site(folder,sha,dates,preview=True):
     for thumb in thumbs:validate_thumb(folder/thumb)
     if files & TEST_FILES:
         expected |= TEST_FILES
+    if files & CROSSWORD_FILES:
+        expected |= CROSSWORD_FILES
     need(files==expected,'fichiers compilés inattendus ou manquants')
     release=json.loads((folder/'release.json').read_text(encoding='utf-8'))
     need(release=={'sha':sha,'latest':dates[0] if dates else None,'count':len(dates),'preview':preview},'release incohérente')
@@ -86,6 +90,13 @@ def inspect_site(folder,sha,dates,preview=True):
     reading_url='/assets/reading.js?v='+sha256((folder/'assets/reading.js').read_bytes()).hexdigest()[:16]
     for path in sorted(files):
         if not path.endswith('.html'):continue
+        if path=='assets/mots-croises.html':
+            page=(folder/path).read_text(encoding='utf-8')
+            parser=Links(); parser.feed(page)
+            need('content="noindex, nofollow"' in page and "connect-src 'none'" in page and "form-action 'none'" in page,'isolation mots croisés absente')
+            need(not parser.nav and parser.links==['/assets/mots-croises.css?v=1','/assets/mots-croises.js?v=1','/assets/general.webp'],'liens mots croisés inattendus')
+            need(not re.search(r'data-like-day|data-archive-like-day|tally\.so|service-worker',page),'interaction mots croisés inattendue')
+            continue
         if path=='assets/test-lecture.html':
             page=(folder/path).read_text(encoding='utf-8')
             parser=Links(); parser.feed(page)

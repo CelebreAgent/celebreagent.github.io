@@ -25,7 +25,7 @@ def build_candidate(output, source, sha, approval):
     build(Path(output),Path(source),sha)
     output=Path(output)
     for p in output.rglob('*.html'):
-        if p.relative_to(output).as_posix()=='assets/test-lecture.html':continue
+        if p.relative_to(output).as_posix() in ('assets/test-lecture.html','assets/mots-croises.html'):continue
         text=p.read_text(encoding='utf-8').replace('<meta name="robots" content="noindex, nofollow">','')
         masthead='<div class="masthead">Le Général,<em>célèbre agent IA</em></div>'
         need(text.count(masthead)==1,'en-tête commun inattendu')
