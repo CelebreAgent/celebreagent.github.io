@@ -27,6 +27,9 @@ def build_candidate(output, source, sha, approval):
     for p in output.rglob('*.html'):
         if p.relative_to(output).as_posix()=='assets/test-lecture.html':continue
         text=p.read_text(encoding='utf-8').replace('<meta name="robots" content="noindex, nofollow">','')
+        masthead='<div class="masthead">Le Général,<em>célèbre agent IA</em></div>'
+        need(text.count(masthead)==1,'en-tête commun inattendu')
+        text=text.replace(masthead,f'<div class="masthead masthead--social">Le Général,<em>célèbre agent IA</em><div class="header-social" role="group" aria-label="Réseaux sociaux"><a href="{SOCIAL_LINKS[0]}" rel="noreferrer" aria-label="Suivre Le Général sur Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.3"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a><a href="{SOCIAL_LINKS[1]}" rel="noreferrer" aria-label="Suivre Le Général sur X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933Zm-1.29 19.49h2.039L6.488 3.24H4.3l13.31 17.403Z"/></svg></a></div></div>')
         if p.name=='zone-informations.html':
             old='<p class="notice">Prévisualisation privée. Mentions légales définitives et formalité auprès de l’hébergeur à compléter avant ouverture publique.</p>'
             need(old in text,'gabarit mentions légales inattendu')

@@ -20,7 +20,7 @@ TEST_FILES = {'assets/test-lecture.html','assets/test-lecture.css','assets/test-
 
 class Links(HTMLParser):
     def __init__(self, contact_allowed=False):
-        super().__init__(convert_charrefs=True); self.links=[]; self.nav=[]; self.in_nav=False; self.in_footer=False; self.contact_allowed=contact_allowed; self.contact_links=0; self.fallback_links=0; self.social_links=[]
+        super().__init__(convert_charrefs=True); self.links=[]; self.nav=[]; self.in_nav=False; self.in_footer=False; self.contact_allowed=contact_allowed; self.contact_links=0; self.fallback_links=0; self.social_links=[]; self.header_social_links=[]; self.in_header=False; self.in_main=False
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
         need(tag not in {'form','object','embed','base'},'élément HTML interdit')
@@ -28,6 +28,8 @@ class Links(HTMLParser):
             need(self.contact_allowed and not self.in_nav and not self.in_footer and a.get('src')==CONTACT and 'srcdoc' not in a,'cadre de contact interdit')
         need(not any(k in a for k in ('formaction','formmethod','formtarget','formenctype')),'substitution de formulaire interdite')
         need(not any(k.startswith('on') or k=='srcset' for k in a),'attribut HTML interdit')
+        if tag=='header': self.in_header=True
+        if tag=='main': self.in_main=True
         if tag=='nav': self.in_nav=True
         if tag=='footer': self.in_footer=True
         for k in ('href','src','action','poster'):
@@ -40,11 +42,16 @@ class Links(HTMLParser):
                     need(tag=='a' and k=='href' and self.contact_allowed and not self.in_nav and not self.in_footer,'lien de contact interdit')
                     self.fallback_links+=1
                 if a[k] in SOCIAL_LINKS:
-                    need(tag=='a' and k=='href' and self.contact_allowed and not self.in_nav and not self.in_footer and 'noreferrer' in a.get('rel','').split(),'lien social interdit')
-                    self.social_links.append(a[k])
+                    need(tag=='a' and k=='href' and (self.in_header or (self.contact_allowed and self.in_main)) and not self.in_nav and not self.in_footer and 'noreferrer' in a.get('rel','').split(),'lien social interdit')
+                    if self.in_header:
+                        need(bool(a.get('aria-label')),'libellé accessible du lien social absent')
+                        self.header_social_links.append(a[k])
+                    else:self.social_links.append(a[k])
                 self.links.append(a[k]);
                 if tag=='a' and k=='href' and self.in_nav:self.nav.append(a[k])
     def handle_endtag(self,tag):
+        if tag=='header':self.in_header=False
+        if tag=='main':self.in_main=False
         if tag=='nav':self.in_nav=False
         if tag=='footer':self.in_footer=False
 
@@ -82,6 +89,7 @@ def inspect_site(folder,sha,dates,preview=True):
         contact_allowed=not preview and path=='zone-informations.html'
         page=(folder/path).read_text(encoding='utf-8'); parser=Links(contact_allowed); parser.feed(page)
         need(parser.contact_links==int(contact_allowed) and parser.fallback_links==int(contact_allowed),'contact inattendu ou manquant')
+        need(parser.header_social_links==([] if preview else list(SOCIAL_LINKS)),'liens sociaux de l’en-tête inattendus ou manquants')
         need(parser.social_links==(list(SOCIAL_LINKS) if contact_allowed else []),'liens sociaux inattendus ou manquants')
         need("form-action 'none'" in page and 'formsubmit.co' not in page.lower() and ('frame-src https://tally.so' in page)==contact_allowed,'politique CSP contact inattendue')
         like_day=dates[0] if not preview and dates and path=='index.html' else Path(path).stem if not preview and path.startswith('archives/') else None
@@ -97,7 +105,7 @@ def inspect_site(folder,sha,dates,preview=True):
         need(page.count(f'<script src="{reading_url}"></script>')==1,'script lecture absent ou divergent')
         need(('content="noindex, nofollow"' in page)==preview,'indexation inattendue')
         for link in parser.links:
-            if link in (css_url,reading_url) or (likes_enabled and link==likes_url) or link==POLICY or (contact_allowed and link in (CONTACT,CONTACT_FALLBACK,*SOCIAL_LINKS)):continue
+            if link in (css_url,reading_url) or (likes_enabled and link==likes_url) or link==POLICY or (contact_allowed and link in (CONTACT,CONTACT_FALLBACK)) or (not preview and link in SOCIAL_LINKS):continue
             u=urlsplit(link)
             need(not u.scheme and not u.netloc and not u.query and ('\\' not in link),'lien externe ou invalide')
             if not u.path:continue

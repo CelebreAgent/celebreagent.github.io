@@ -76,3 +76,11 @@ header nav{position:relative;z-index:3}
 .archive-title{display:block}
 .reading-site .archive-reaction{align-self:center;gap:4px;font:600 13px/1.4 system-ui,sans-serif}
 @media(max-width:350px){.reading-site .archive-list li>a{gap:9px;font-size:16px}}
+
+/* LGH02 : liens sociaux de l’en-tête commun, hors menu principal. */
+.header-social{position:absolute;top:var(--mast-pad-top);right:max(12px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:0;line-height:1}
+.reading-site .header-social a,:root[data-reading-theme=night] .reading-site .header-social a:not(nav a){display:flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;color:var(--lgh-muted);text-decoration:none;border-radius:6px}
+.header-social svg{display:block;width:20px;height:20px;flex-shrink:0}
+.header-social a:focus-visible{outline-offset:-3px}
+@media(max-width:600px){header .masthead--social{--social-reserve:96px;font-size:clamp(1.7rem,7.5vw,2.4rem);line-height:1.04;padding-right:var(--social-reserve);padding-left:12px}.header-social{right:4px;top:0}}
+@media(max-height:600px){.header-social{top:0}}
