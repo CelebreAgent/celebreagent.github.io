@@ -86,7 +86,7 @@ class ProductionTest(unittest.TestCase):
         r=raw();r[1][2]='Publié';r[1][25]='b'*40;report={'founder_status':True,'legal':'Validé','eligible':False}
         with TemporaryDirectory(dir=ROOT) as td:
             root=Path(td);source=root/'editions';source.mkdir();write_edition(source,E)
-            with patch('scripts.production.ROOT',root),patch('scripts.production.gate',return_value=APPROVAL),patch('scripts.production.head',return_value=SHA),patch('scripts.production.remote_head'),patch('scripts.production.snapshot',return_value=({DAY:r[1]},r,{DAY:(E,report)})),patch('scripts.production.get_token',return_value='read-token') as token,patch('scripts.production.candidate',return_value=[DAY]),patch('scripts.production.served_equals',return_value=True),patch.dict(os.environ,{'GITHUB_SHA':SHA,'LGH_EXPECTED_SHA':SHA},clear=True):
+            with patch('scripts.production.ROOT',root),patch('scripts.production.gate',return_value=APPROVAL),patch('scripts.production.head',return_value=SHA),patch('scripts.production.remote_head'),patch('scripts.production.snapshot',return_value=({DAY:r[1]},r,{DAY:(E,report)})),patch('scripts.production.get_token',return_value='read-token') as token,patch('scripts.production.candidate',return_value=[DAY]),patch('scripts.production.require_thumb'),patch('scripts.production.served_equals',return_value=True),patch.dict(os.environ,{'GITHUB_SHA':SHA,'LGH_EXPECTED_SHA':SHA},clear=True):
                 with redirect_stdout(io.StringIO()):run('close',DAY)
                 token.assert_called_once_with(production=True)
         self.assertEqual(r[1][25],'b'*40)
@@ -107,7 +107,7 @@ class ProductionTest(unittest.TestCase):
         r=raw();report={'founder_status':True,'legal':'Validé','eligible':True}
         with TemporaryDirectory(dir=ROOT) as td:
             root=Path(td);source=root/'editions';source.mkdir();write_edition(source,E)
-            with patch('scripts.production.ROOT',root),patch('scripts.production.gate',return_value=APPROVAL),patch('scripts.production.head',return_value=SHA),patch('scripts.production.remote_head'),patch('scripts.production.snapshot',return_value=({DAY:r[1]},r,{DAY:(E,report)})),patch('scripts.production.get_token',return_value='read-token') as token,patch('scripts.production.candidate',return_value=[DAY]),patch('scripts.production.served_equals',return_value=False),patch('scripts.production.time.sleep'),patch.dict(os.environ,{'GITHUB_SHA':SHA,'LGH_EXPECTED_SHA':SHA},clear=True):
+            with patch('scripts.production.ROOT',root),patch('scripts.production.gate',return_value=APPROVAL),patch('scripts.production.head',return_value=SHA),patch('scripts.production.remote_head'),patch('scripts.production.snapshot',return_value=({DAY:r[1]},r,{DAY:(E,report)})),patch('scripts.production.get_token',return_value='read-token') as token,patch('scripts.production.candidate',return_value=[DAY]),patch('scripts.production.require_thumb'),patch('scripts.production.served_equals',return_value=False),patch('scripts.production.time.sleep'),patch.dict(os.environ,{'GITHUB_SHA':SHA,'LGH_EXPECTED_SHA':SHA},clear=True):
                 self.assertRaises(Blocked,run,'close',DAY)
                 token.assert_called_once_with(production=True)
     def test_close_mints_writer_only_after_success_and_recheck(self):
@@ -122,10 +122,22 @@ class ProductionTest(unittest.TestCase):
             return b'{}'
         with TemporaryDirectory(dir=ROOT) as td:
             root=Path(td);source=root/'editions';source.mkdir();write_edition(source,E)
-            with patch('scripts.production.ROOT',root),patch('scripts.production.gate',return_value=APPROVAL),patch('scripts.production.head',return_value=SHA),patch('scripts.production.remote_head'),patch('scripts.production.snapshot',side_effect=snap),patch('scripts.production.get_token',side_effect=token),patch('scripts.production.candidate',return_value=[DAY]),patch('scripts.production.served_equals',side_effect=proof),patch('scripts.production.read_values',side_effect=lambda t:('sheet',s)),patch('scripts.production.request',side_effect=request),patch('scripts.production.resource_id',return_value='fixture'),patch.dict(os.environ,{'GITHUB_SHA':SHA,'LGH_EXPECTED_SHA':SHA},clear=True):
+            with patch('scripts.production.ROOT',root),patch('scripts.production.gate',return_value=APPROVAL),patch('scripts.production.head',return_value=SHA),patch('scripts.production.remote_head'),patch('scripts.production.snapshot',side_effect=snap),patch('scripts.production.get_token',side_effect=token),patch('scripts.production.candidate',return_value=[DAY]),patch('scripts.production.require_thumb'),patch('scripts.production.served_equals',side_effect=proof),patch('scripts.production.read_values',side_effect=lambda t:('sheet',s)),patch('scripts.production.request',side_effect=request),patch('scripts.production.resource_id',return_value='fixture'),patch.dict(os.environ,{'GITHUB_SHA':SHA,'LGH_EXPECTED_SHA':SHA},clear=True):
                 with redirect_stdout(io.StringIO()):run('close',DAY)
         self.assertEqual(events,['reader','snapshot','http-proof','snapshot','writer','write'])
         self.assertEqual(s[1][2],'Publié');self.assertEqual(s[1][25],SHA)
+    def test_new_publication_requires_thumb_before_writing(self):
+        from scripts.production import run
+        r=raw();report={'founder_status':True,'legal':'Validé','eligible':True}
+        with TemporaryDirectory(dir=ROOT) as td:
+            root=Path(td);source=root/'editions';source.mkdir()
+            with patch('scripts.production.ROOT',root),patch('scripts.production.gate',return_value=APPROVAL),patch('scripts.production.head',return_value=SHA),patch('scripts.production.remote_head'),patch('scripts.production.snapshot',return_value=({DAY:r[1]},r,{DAY:(E,report)})),patch('scripts.production.get_token',return_value='read-token'),patch('scripts.production.previous_verified') as previous,patch.dict(os.environ,{'GITHUB_SHA':SHA,'LGH_EXPECTED_SHA':SHA},clear=True):
+                self.assertRaises(Blocked,run,'prepare',DAY)
+                previous.assert_not_called()
+                self.assertFalse((source/(DAY+'.json')).exists())
+                write_edition(source,E)
+                self.assertRaises(Blocked,run,'build',DAY)
+                self.assertRaises(Blocked,run,'close',DAY)
     def test_unapproved_or_diverging_editions(self):
         with TemporaryDirectory(dir=ROOT) as td:
             p=Path(td);r=raw()[1];report={'founder_status':True,'legal':'Validé','eligible':True}

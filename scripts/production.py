@@ -12,6 +12,7 @@ from scripts.build import ROOT, load_editions, article
 from scripts.prepare import Blocked, need, iso, read_ledger
 from scripts.public_candidate import build_candidate
 from scripts.release_check import verify_served, fetch_public, ORIGIN
+from scripts.thumbs import require_thumb
 from scripts.drive_check import get_token, snapshot, get_json, request, resource_id, SHEETS
 
 NOREPLY='367923940+CelebreAgent@users.noreply.github.com'
@@ -185,6 +186,8 @@ def run(phase,day):
     read_token=get_token(production=True)
     rows,raw,docs=snapshot(read_token)
     source=ROOT/'editions';existing,published,e=read_current(source,rows,docs,day)
+    if day not in published:
+        require_thumb(ROOT,day)
     if phase=='prepare':
         if day in published:
             previous_verified(existing,published,rows,approval);print('Édition déjà publiée, état vérifié.');out('dispatch','false');return

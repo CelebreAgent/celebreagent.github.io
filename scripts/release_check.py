@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 from urllib.request import build_opener, HTTPRedirectHandler, Request
 import argparse, json, re
 from scripts.prepare import need, Blocked, iso
+from scripts.thumbs import validate_thumb
 
 ORIGIN = 'https://celebreagent.github.io'
 POLICY = 'https://docs.github.com/fr/site-policy'
@@ -57,6 +58,7 @@ def inspect_site(folder,sha,dates,preview=True):
     expected=BASE_FILES|{f'archives/{d}.html' for d in dates}
     thumbs=files & {f'assets/archive-thumbs/{d}.webp' for d in dates}
     expected |= thumbs
+    for thumb in thumbs:validate_thumb(folder/thumb)
     if files & TEST_FILES:
         expected |= TEST_FILES
     need(files==expected,'fichiers compilés inattendus ou manquants')
