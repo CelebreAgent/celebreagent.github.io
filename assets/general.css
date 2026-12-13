@@ -82,5 +82,6 @@ header nav{position:relative;z-index:3}
 .reading-site .header-social a,:root[data-reading-theme=night] .reading-site .header-social a:not(nav a){display:flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;color:var(--lgh-muted);text-decoration:none;border-radius:6px}
 .header-social svg{display:block;width:20px;height:20px;flex-shrink:0}
 .header-social a:focus-visible{outline-offset:-3px}
-@media(max-width:600px){header .masthead--social{--social-reserve:96px;font-size:clamp(1.7rem,7.5vw,2.4rem);line-height:1.04;padding-right:var(--social-reserve);padding-left:12px}.header-social{right:4px;top:0}}
-@media(max-height:600px){.header-social{top:0}}
+@media(max-width:600px){header:has(.masthead--social){--mast-font:clamp(1.7rem,7.5vw,2.4rem)}header .masthead--social{padding-inline:96px}.header-social{right:4px;top:0}}
+@media(max-width:380px){header:has(.masthead--social){--mast-font:clamp(1.7rem,8vw,2rem);--mast-height:max(88px,calc(var(--mast-font) * 1.5392 + var(--mast-pad-top) + var(--mast-pad-bottom)))}header .masthead--social{padding-inline:52px}.header-social{flex-direction:column}}
+@media(max-height:600px) and (min-width:381px){header:has(.masthead--social){--mast-font:clamp(1.7rem,5vw,2.4rem)}.header-social{top:0}}

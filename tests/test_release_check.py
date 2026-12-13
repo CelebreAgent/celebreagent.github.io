@@ -78,6 +78,14 @@ class ReleaseTest(unittest.TestCase):
                     self.assertIn('href="'+url+'" rel="noreferrer" aria-label=',html.split('</header>',1)[0])
         p=self.out/'index.html';p.write_text(p.read_text().replace('</main>',f'<a href="{SOCIAL_LINKS[0]}" rel="noreferrer">Instagram</a></main>'))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
+    def test_common_masthead_identical(self):
+        build_candidate(self.out,self.src,SHA,self.approval())
+        pages=['index.html','zone-archives.html','zone-informations.html',f'archives/{self.day}.html']
+        mastheads=[(self.out/p).read_text().split('<div class="masthead masthead--social">',1)[1].split('<div class="identity">',1)[0] for p in pages]
+        self.assertTrue(all(m==mastheads[0] for m in mastheads))
+    def test_navigation_revalidates(self):
+        self.assertIn("fetch(event.request, {cache: 'no-cache'})",(self.out/'service-worker.js').read_text())
+        self.assertIn("updateViaCache: 'none'",(self.out/'assets/pwa.js').read_text())
     def test_social_links_no_external_resource(self):
         from scripts.release_check import SOCIAL_LINKS
         build_candidate(self.out,self.src,SHA,self.approval())
