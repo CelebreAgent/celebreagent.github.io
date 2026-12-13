@@ -18,6 +18,7 @@ BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manife
 
 TEST_FILES = {'assets/test-lecture.html','assets/test-lecture.css','assets/test-lecture.js'}
 
+NAV_PATHS = ['/','/zone-archives.html','/assets/mots-croises.html','/zone-informations.html']
 CROSSWORD_FILES = {'assets/mots-croises.html','assets/mots-croises.css','assets/mots-croises.js'}
 
 class Links(HTMLParser):
@@ -77,8 +78,7 @@ def inspect_site(folder,sha,dates,preview=True):
     for thumb in thumbs:validate_thumb(folder/thumb)
     if files & TEST_FILES:
         expected |= TEST_FILES
-    if files & CROSSWORD_FILES:
-        expected |= CROSSWORD_FILES
+    expected |= CROSSWORD_FILES
     need(files==expected,'fichiers compilés inattendus ou manquants')
     release=json.loads((folder/'release.json').read_text(encoding='utf-8'))
     need(release=={'sha':sha,'latest':dates[0] if dates else None,'count':len(dates),'preview':preview},'release incohérente')
@@ -94,7 +94,8 @@ def inspect_site(folder,sha,dates,preview=True):
             page=(folder/path).read_text(encoding='utf-8')
             parser=Links(); parser.feed(page)
             need('content="noindex, nofollow"' in page and "connect-src 'none'" in page and "form-action 'none'" in page,'isolation mots croisés absente')
-            need(not parser.nav and parser.links==['/assets/mots-croises.css?v=1','/assets/mots-croises.js?v=2','/assets/general.webp'],'liens mots croisés inattendus')
+            need(parser.nav==NAV_PATHS and parser.links==['/assets/mots-croises.css?v=2','/assets/mots-croises.js?v=2','/assets/general.webp']+NAV_PATHS,'liens mots croisés inattendus')
+            need(page.count('aria-current="page"')==1 and 'href="/assets/mots-croises.html" aria-current="page"' in page,'zone croisée active absente')
             need(not re.search(r'data-like-day|data-archive-like-day|tally\.so|service-worker',page),'interaction mots croisés inattendue')
             continue
         if path=='assets/test-lecture.html':
@@ -123,7 +124,7 @@ def inspect_site(folder,sha,dates,preview=True):
         likes_enabled=bool(like_day or archive_counts)
         need(page.count(f'<script src="{likes_url}" defer></script>')==int(likes_enabled),'script compteur inattendu')
         need((f"connect-src 'self' {LIKES_ORIGIN};" in page)==likes_enabled,'politique CSP compteur inattendue')
-        need(parser.nav==['/','/zone-archives.html','/zone-informations.html'],'navigation inattendue')
+        need(parser.nav==NAV_PATHS,'navigation inattendue')
         need(page.count(f'<link rel="stylesheet" href="{css_url}">')==1,'version CSS absente ou divergente')
         need(page.count(f'<script src="{reading_url}"></script>')==1,'script lecture absent ou divergent')
         need(('content="noindex, nofollow"' in page)==preview,'indexation inattendue')

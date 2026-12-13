@@ -43,7 +43,7 @@ class BuildTest(unittest.TestCase):
         html=render(e['title'],article(e),'Zone Grise',reading_minutes(e))
         self.assertEqual(html.count('id="back-to-top"'),1)
         self.assertIn('aria-label="Retour en haut de page" title="Retour en haut de page" hidden',html)
-        for zone in ('Zone Grise','Zone Archives','Zone Informations'):
+        for zone in ('Zone Grise','Zone Archives','Zone Croisée','Zone Informations'):
             self.assertNotIn('id="back-to-top"',render(zone,'<h1>Test</h1>',zone))
         js=(ROOT/'assets/reading.js').read_text(encoding='utf-8')
         css=(ROOT/'assets/general.css').read_text(encoding='utf-8')

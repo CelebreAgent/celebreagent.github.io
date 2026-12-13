@@ -105,3 +105,6 @@ header nav{position:relative;z-index:3}
 .audio-credit,#audio-status{font-size:.75rem;color:var(--lgh-muted)}
 #audio-status:empty{display:none}
 .audio-float{font-size:20px;line-height:1}
+
+/* Menu LGH à quatre zones */
+nav{display:flex;background:#5e624b;justify-content:center}nav a{flex:1 1 0;min-width:0;max-width:275px;min-height:48px;display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fcfbf8;border-bottom:4px solid transparent;padding:8px 4px;font:600 clamp(.75rem,2.5vw,.95rem)/1.25 Arial,sans-serif;gap:6px}nav .nav-icon{width:18px;height:18px;flex-shrink:0}nav a span{text-align:center}nav a[aria-current=page]{border-bottom-color:#a13a32;background:#464a36}nav a:focus-visible{outline:2px solid #fcfbf8;outline-offset:-3px}@media(max-width:600px){nav a{max-width:none;flex-direction:column;gap:3px;padding:5px 2px;min-height:54px;font-size:clamp(.65rem,2.8vw,.8rem)}nav a span{max-width:100%;overflow-wrap:normal}}

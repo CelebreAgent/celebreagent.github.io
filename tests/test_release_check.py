@@ -15,6 +15,21 @@ class ReleaseTest(unittest.TestCase):
         build(self.out,self.src,SHA)
     def check(self):return inspect_site(self.out,SHA,[self.day])
     def test_valid(self):self.assertIn('archives/'+self.day+'.html',self.check())
+    def test_crossword_common_menu_and_isolation(self):
+        from scripts.build import navigation
+        from scripts.release_check import NAV_PATHS, Links
+        for path,active in [('index.html','Zone Grise'),('zone-archives.html','Zone Archives'),('zone-informations.html','Zone Informations'),('assets/mots-croises.html','Zone Croisée')]:
+            page=(self.out/path).read_text()
+            parser=Links();parser.feed(page)
+            self.assertEqual(parser.nav,NAV_PATHS)
+            self.assertIn(navigation(active),page)
+            self.assertEqual(page.count('aria-current="page"'),1)
+        p=self.out/'assets/mots-croises.html'
+        self.assertIn("connect-src 'none'",p.read_text())
+        self.assertIn('data-crossword-date="2026-12-13"',p.read_text())
+        self.assertIn('assets/mots-croises.html',self.check())
+        p.write_text(p.read_text().replace('href="/zone-archives.html"','href="https://example.org/"'))
+        self.assertRaises(Blocked,self.check)
     def test_extra_file(self):
         (self.out/'secret.txt').write_text('fixture');self.assertRaises(Blocked,self.check)
     def test_wrong_sha(self):self.assertRaises(Blocked,inspect_site,self.out,'b'*40,[self.day])
@@ -24,7 +39,7 @@ class ReleaseTest(unittest.TestCase):
         from hashlib import sha256
         version=sha256((self.out/'assets/general.css').read_bytes()).hexdigest()[:16]
         for p in self.out.rglob('*.html'):
-            if p.relative_to(self.out).as_posix()=='assets/test-lecture.html':continue
+            if p.relative_to(self.out).as_posix() in ('assets/test-lecture.html','assets/mots-croises.html'):continue
             self.assertIn(f'href="/assets/general.css?v={version}"',p.read_text())
         p=self.out/'assets/general.css';p.write_text(p.read_text()+'\n/* changed */')
         self.assertRaises(Blocked,self.check)
@@ -45,11 +60,11 @@ class ReleaseTest(unittest.TestCase):
         page=(self.out/'zone-informations.html').read_text()
         for needle in ('iPhone (Safari)','Android (Chrome)','Sur l’écran d’accueil','CGU et confidentialité de GitHub'):
             self.assertIn(needle,page)
-        self.assertNotIn('adresses IP',page);self.assertEqual(page.count('class="nav-icon"'),3)
+        self.assertNotIn('adresses IP',page);self.assertEqual(page.count('class="nav-icon"'),4)
         self.assertNotIn('Mentions légales',page)
         expected='<footer>Fiction parodique, rédigée avec l’intelligence artificielle. Éditeur non professionnel. Aucun compte lecteur ni mesure d’audience. Hébergement : GitHub, Inc. Droit de réponse auprès de l’hébergeur. <a href="https://docs.github.com/fr/site-policy" rel="noreferrer">CGU et confidentialité de GitHub</a>.</footer>'
         for path in self.out.rglob('*.html'):
-            if path.relative_to(self.out).as_posix()=='assets/test-lecture.html':continue
+            if path.relative_to(self.out).as_posix() in ('assets/test-lecture.html','assets/mots-croises.html'):continue
             html=path.read_text(); self.assertEqual(html.count(expected),1)
             self.assertNotIn('Éditeur non professionnel',html.split('</main>',1)[0])
         self.assertNotIn('Adresse fictive',page)
@@ -73,8 +88,8 @@ class ReleaseTest(unittest.TestCase):
         for p in self.out.rglob('*.html'):
             html=p.read_text()
             for url in SOCIAL_LINKS:
-                self.assertEqual(html.count('href="'+url+'" rel="noreferrer"'),int(p.name=='zone-informations.html')+int(p.relative_to(self.out).as_posix()!='assets/test-lecture.html'))
-                if p.relative_to(self.out).as_posix()!='assets/test-lecture.html':
+                self.assertEqual(html.count('href="'+url+'" rel="noreferrer"'),int(p.name=='zone-informations.html')+int(p.relative_to(self.out).as_posix() not in ('assets/test-lecture.html','assets/mots-croises.html')))
+                if p.relative_to(self.out).as_posix() not in ('assets/test-lecture.html','assets/mots-croises.html'):
                     self.assertIn('href="'+url+'" rel="noreferrer" aria-label=',html.split('</header>',1)[0])
         p=self.out/'index.html';p.write_text(p.read_text().replace('</main>',f'<a href="{SOCIAL_LINKS[0]}" rel="noreferrer">Instagram</a></main>'))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
