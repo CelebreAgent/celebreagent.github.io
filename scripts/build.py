@@ -59,11 +59,11 @@ def reading_minutes(edition):
 
 def audio_controls(day):
     if not day:return ''
-    return f'<div class="audio-controls" id="audio-controls" hidden><button type="button" id="audio-toggle" aria-label="Écouter le Général"><span aria-hidden="true">▶</span> <span class="audio-label">Écouter le Général</span></button><span class="audio-credit">Voix de synthèse ElevenLabs</span><span id="audio-status" role="status"></span><audio id="discourse-audio" preload="none" src="/assets/audio/{day}.mp3"></audio></div>'
+    return f'<div class="audio-controls" id="audio-controls" hidden><button type="button" id="audio-toggle" aria-label="Écouter le Général"><span aria-hidden="true">▶</span> <span class="audio-label">Écouter le Général</span></button><span class="audio-credit">Voix de synthèse : elevenlabs.io</span><span id="audio-status" role="status"></span><audio id="discourse-audio" preload="none" src="/assets/audio/{day}.mp3"></audio></div>'
 
 def render(title, content, active, minutes=None, audio_day=None):
     nav=''.join(f'<a href="{href}"'+(' aria-current="page"' if name==active else '')+f'><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{NAV_ICONS[name]}</svg><span>{name}</span></a>' for name,href in NAV)
-    page=Template((ROOT/'templates/page.html').read_text(encoding='utf-8')).substitute(title=escape(title),content=reading_controls(minutes)+audio_controls(audio_day)+content+back_to_top(minutes,audio_day),navigation=nav)
+    page=Template((ROOT/'templates/page.html').read_text(encoding='utf-8')).substitute(title=escape(title+(" | Audio : elevenlabs.io" if audio_day else "")),content=reading_controls(minutes)+audio_controls(audio_day)+content+back_to_top(minutes,audio_day),navigation=nav)
     version=sha256((ROOT/'assets/general.css').read_bytes()).hexdigest()[:16]
     reading_version=sha256((ROOT/'assets/reading.js').read_bytes()).hexdigest()[:16]
     return page.replace('href="/assets/general.css"',f'href="/assets/general.css?v={version}"').replace('src="/assets/reading.js"',f'src="/assets/reading.js?v={reading_version}"')
