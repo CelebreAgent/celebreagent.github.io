@@ -10,7 +10,9 @@
 header{--mast-font:clamp(2.4rem,7vw,3.8rem);--mast-pad-top:18px;--mast-pad-bottom:8px;--mast-height:calc(var(--mast-font) * 1.5392 + var(--mast-pad-top) + var(--mast-pad-bottom));--identity-height:37px;--hero-height:min(calc(100vw / 3),300px,22svh);position:sticky;top:calc(env(safe-area-inset-top,0px) - var(--hero-height));z-index:10;background:#f4f1ea;box-shadow:0 3px 8px rgba(30,39,50,.12)}
 header .masthead{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:#f4f1ea;font-size:var(--mast-font);height:var(--mast-height);padding:var(--mast-pad-top) 12px var(--mast-pad-bottom)}
 header .identity{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--mast-height));z-index:2;background:#f4f1ea;max-width:none;width:100%;height:var(--identity-height);margin:0;padding:0 max(12px,calc((100% - 440px) / 2 + 12px))}
-header .hero{height:var(--hero-height);max-height:none;object-fit:contain}
+header .hero{position:relative;z-index:0;height:var(--hero-height);max-height:none;object-fit:contain}
+header[data-portrait-retracted] .hero{visibility:hidden;opacity:0}
+header .masthead,header .identity{isolation:isolate}
 header nav{position:relative;z-index:3}
 .skip:focus{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:20}
 #contenu{scroll-margin-top:calc(22svh + 200px)}

@@ -32,6 +32,24 @@
     const progress = document.getElementById('reading-progress');
     const article = document.querySelector('article');
     const header = document.querySelector('header');
+    // Do not rely solely on overlapping sticky layers to conceal the portrait.
+    // In particular, WebKit can briefly repaint the underlying image on a scroll reversal.
+    const portrait = header && header.querySelector('.hero');
+    const identity = header && header.querySelector('.identity');
+    if (portrait && identity) {
+      function syncPortrait() {
+        const imageBounds = portrait.getBoundingClientRect();
+        const identityBounds = identity.getBoundingClientRect();
+        const retracted = window.scrollY > 0 && imageBounds.bottom <= identityBounds.bottom + 1;
+        header.toggleAttribute('data-portrait-retracted', retracted);
+      }
+      window.addEventListener('scroll', syncPortrait, {passive: true});
+      window.addEventListener('resize', syncPortrait);
+      window.addEventListener('pageshow', syncPortrait);
+      window.addEventListener('load', syncPortrait);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) syncPortrait(); });
+      syncPortrait();
+    }
     if (!tools || !select) return;
     if (article && article.querySelector('.date')) article.querySelector('.date').after(tools);
     tools.hidden = false;

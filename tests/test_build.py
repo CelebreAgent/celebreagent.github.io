@@ -37,6 +37,14 @@ class BuildTest(unittest.TestCase):
         self.assertIn('id="reading-theme"',listing)
         self.assertNotIn('id="reading-smaller"',listing)
 
+    def test_retracted_portrait_has_explicit_paint_guard(self):
+        css=(ROOT/'assets/general.css').read_text(encoding='utf-8')
+        js=(ROOT/'assets/reading.js').read_text(encoding='utf-8')
+        self.assertIn('header[data-portrait-retracted] .hero{visibility:hidden;opacity:0}',css)
+        self.assertIn("header.toggleAttribute('data-portrait-retracted', retracted)",js)
+        self.assertIn('imageBounds.bottom <= identityBounds.bottom + 1',js)
+        self.assertIn("window.addEventListener('pageshow', syncPortrait)",js)
+
     def test_empty(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as d:
             p=Path(d);src=p/'input';src.mkdir();out=p/'output';self.assertEqual(build(out,src),0)
