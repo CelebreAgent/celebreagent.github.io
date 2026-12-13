@@ -54,3 +54,25 @@ header nav{position:relative;z-index:3}
 :root[data-reading-theme=night] .reading-site .social-links a:hover{background:#343434}
 :root[data-reading-theme=night] .reading-site .skip{background:#202020}
 @media(max-width:350px){.reading-site main{padding-left:20px;padding-right:20px}.reading-controls button,.reading-controls select{padding:4px 5px}}
+
+/* Zone Archives : couvertures locales et liste éditoriale. */
+.reading-site .archive-search{margin:0 0 22px;font:400 16px/1.5 system-ui,sans-serif}
+.reading-site .archive-search[hidden],.reading-site .archive-month[hidden],.reading-site .archive-list li[hidden]{display:none}
+.archive-search label{display:block;color:var(--lgh-muted);font-size:13px;font-weight:600;margin-bottom:5px}
+.archive-search input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--lgh-rule);border-radius:8px;background:var(--lgh-paper);color:var(--lgh-ink);font:inherit}
+.archive-search input:focus-visible{outline:2px solid #2458c6;outline-offset:2px}
+.archive-search #archive-search-status{font-size:13px;color:var(--lgh-muted);margin:4px 0 0}
+.archive-search #archive-search-status:empty{display:none}
+.reading-site .archive-month{margin:0 0 24px}
+.reading-site .archive-month h2{font:650 13px/1.5 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--lgh-muted);margin:0 0 6px}
+.reading-site .archive-list{margin:0}
+.reading-site .archive-list li{display:block;padding:0}
+.reading-site .archive-list li>a{display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 0;text-decoration:none;font:600 17px/1.42 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.reading-site .archive-list li>a:focus-visible{outline:2px solid #2458c6;outline-offset:3px}
+.reading-site .archive-list li>a:hover .archive-title{text-decoration:underline;text-underline-offset:3px}
+.archive-thumb{display:block;width:96px;height:120px;flex:0 0 96px;object-fit:cover;border-radius:6px;background:#f4f1ea}
+.archive-copy{flex:1;min-width:0;display:block;overflow-wrap:anywhere}
+.reading-site .archive-copy time{font:400 13px/1.4 system-ui,sans-serif;margin:0 0 5px}
+.archive-title{display:block}
+.reading-site .archive-reaction{align-self:center;gap:4px;font:600 13px/1.4 system-ui,sans-serif}
+@media(max-width:350px){.reading-site .archive-list li>a{gap:9px;font-size:16px}}

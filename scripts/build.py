@@ -78,11 +78,29 @@ def build(output,source=None,sha='local'):
     output.mkdir(parents=True)
     def write(path,text):
         p=output/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text,encoding='utf-8')
-    shutil.copytree(ROOT/'assets',output/'assets',ignore=shutil.ignore_patterns('service-worker.js'))
+    shutil.copytree(ROOT/'assets',output/'assets',ignore=shutil.ignore_patterns('service-worker.js','archive-thumbs'))
     shutil.copyfile(ROOT/'assets/service-worker.js',output/'service-worker.js')
     write('index.html',render('Zone Grise',article(editions[0]) if editions else '<h1>Zone Grise</h1><p class="notice">Le Général prépare sa première chronique publique.</p>','Zone Grise',reading_minutes(editions[0]) if editions else None))
     listing='<h1>Zone Archives</h1>'
-    if editions: listing+='<ul class="archive-list">'+''.join(f'<li><a href="/archives/{e["date"]}.html"><time datetime="{e["date"]}">{fr_date(e["date"])}</time>{escape(e["title"])}</a></li>' for e in editions)+'</ul>'
+    if editions:
+        listing+='<div class="archive-search" hidden><label for="archive-search">Rechercher un discours</label><input id="archive-search" type="search" placeholder="Titre ou date…" autocomplete="off"><p id="archive-search-status" role="status"></p></div>'
+        month=None
+        for e in editions:
+            day=e['date']
+            if day[:7]!=month:
+                if month is not None:listing+='</ul></section>'
+                month=day[:7]
+                d=date.fromisoformat(day)
+                listing+=f'<section class="archive-month"><h2>{MONTHS[d.month-1].capitalize()} {d.year}</h2><ul class="archive-list">'
+            thumb=ROOT/'assets'/'archive-thumbs'/f'{day}.webp'
+            picture=''
+            if thumb.is_file() and not thumb.is_symlink():
+                dest=output/'assets'/'archive-thumbs'/thumb.name
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copyfile(thumb,dest)
+                picture=f'<img class="archive-thumb" src="/assets/archive-thumbs/{day}.webp" width="192" height="240" alt="" loading="lazy" decoding="async">'
+            listing+=f'<li><a href="/archives/{day}.html">{picture}<span class="archive-copy"><time datetime="{day}">{fr_date(day)}</time><span class="archive-title">{escape(e["title"])}</span></span></a></li>'
+        listing+='</ul></section>'
     else: listing+='<p>Aucune chronique publique pour le moment.</p>'
     write('zone-archives.html',render('Zone Archives',listing,'Zone Archives'))
     info='<h1>Zone Informations</h1><p>Le Général, célèbre agent IA, est une expérience littéraire, satirique, gratuite et non commerciale. Le personnage est fictif et inspiré de l’imaginaire gaullien. Ses chroniques, produites avec l’intelligence artificielle, mêlent actualité, conjectures et inventions parodiques.</p><h2>Dans les coulisses, le colonel Octet</h2><p>Tout général digne de ce nom se doit d’avoir un aide de camp. Le nôtre se nomme Octet.</p><p>Intelligence artificielle de son état, colonel par la grâce du fondateur, il veille sur les archives, fouille l’actualité, prépare les dossiers, entretient la mécanique et contribue à donner vie au personnage.</p><p>Complice du fondateur, il dispose d’une certaine liberté d’initiative, d’un goût prononcé pour le travail bien fait et d’une fâcheuse tendance à vérifier que les portes sont fermées après les avoir fermées.</p><p>Derrière cette expérience se noue ainsi une collaboration singulière entre un homme et une intelligence artificielle, autour d’un plaisir partagé : faire vivre un personnage, cultiver l’impertinence et ne jamais se prendre tout à fait au sérieux.</p><h2>Le Général sur votre smartphone</h2><p>Retrouvez le Général d’un simple geste, depuis votre écran d’accueil.</p><p><strong>iPhone (Safari)</strong> : ouvrez le site, touchez Partager, puis Sur l’écran d’accueil. Activez Ouvrir comme app web si proposé, puis Ajouter.</p><p><strong>Android (Chrome)</strong> : ouvrez le site, touchez le menu ⋮, puis Installer et créer un raccourci (ou Ajouter à l’écran d’accueil), et confirmez.</p><p class="notice">Prévisualisation privée. Mentions légales définitives et formalité auprès de l’hébergeur à compléter avant ouverture publique.</p>'

@@ -43,7 +43,7 @@ def build_candidate(output, source, sha, approval):
         if p.name=='zone-archives.html':
             def archive_reaction(match):
                 day=match.group(1)
-                return match.group(0)[:-5]+f'<span class="archive-reaction" data-archive-like-day="{day}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg><span class="like-count" aria-label="Nombre de marques d’appréciation">…</span></span></li>'
+                return match.group(0)[:-9]+f'<span class="archive-reaction" data-archive-like-day="{day}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg><span class="like-count" aria-label="Nombre de marques d’appréciation">…</span></span></a></li>'
             text,n=re.subn(r'<li><a href="/archives/(\d{4}-\d{2}-\d{2})\.html">.*?</a></li>',archive_reaction,text)
             need(n==len(days),'compteurs archives incomplets')
         if day or p.name=='zone-archives.html':

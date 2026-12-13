@@ -55,6 +55,8 @@ def inspect_site(folder,sha,dates,preview=True):
     files={p.relative_to(folder).as_posix() for p in folder.rglob('*') if p.is_file()}
     need(not any(p.is_symlink() for p in folder.rglob('*')),'lien symbolique interdit')
     expected=BASE_FILES|{f'archives/{d}.html' for d in dates}
+    thumbs=files & {f'assets/archive-thumbs/{d}.webp' for d in dates}
+    expected |= thumbs
     if files & TEST_FILES:
         expected |= TEST_FILES
     need(files==expected,'fichiers compilés inattendus ou manquants')
@@ -101,6 +103,7 @@ def inspect_site(folder,sha,dates,preview=True):
             target=u.path.lstrip('/') or 'index.html'; need(target in files,'lien local cassé')
     listing=(folder/'zone-archives.html').read_text(encoding='utf-8')
     need(re.findall(r'href="/archives/(\d{4}-\d{2}-\d{2})\.html"',listing)==dates,'archives divergentes')
+    need(re.findall(r'src="/assets/archive-thumbs/(\d{4}-\d{2}-\d{2})\.webp"',listing)==[d for d in dates if f'assets/archive-thumbs/{d}.webp' in thumbs],'vignettes archives divergentes')
     for day in dates:
         need(f'datetime="{day}"' in (folder/f'archives/{day}.html').read_text(encoding='utf-8'),'date archive divergente')
     if dates:need(f'datetime="{dates[0]}"' in (folder/'index.html').read_text(encoding='utf-8'),'accueil divergent')

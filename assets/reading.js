@@ -57,6 +57,31 @@
       small.addEventListener('click', () => { if (size > 0) { size--; applySize(); } });
       large.addEventListener('click', () => { if (size < sizes.length - 1) { size++; applySize(); } });
     }
+    const search = document.getElementById('archive-search');
+    if (search) {
+      search.closest('.archive-search').hidden = false;
+      const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr');
+      const groups = [...document.querySelectorAll('.archive-month')];
+      const status = document.getElementById('archive-search-status');
+      const filter = () => {
+        const words = normalize(search.value).trim().split(/\s+/).filter(Boolean);
+        let count = 0;
+        for (const group of groups) {
+          let visible = 0;
+          for (const item of group.querySelectorAll('li')) {
+            const copy = item.querySelector('.archive-copy');
+            const value = normalize(copy.textContent + ' ' + copy.querySelector('time').dateTime);
+            item.hidden = !words.every(word => value.includes(word));
+            if (!item.hidden) { visible++; count++; }
+          }
+          group.hidden = visible === 0;
+        }
+        status.textContent = words.length ? (count ? count + ' discours trouvé' + (count > 1 ? 's' : '') : 'Aucun discours trouvé') : '';
+      };
+      search.addEventListener('input', filter);
+      window.addEventListener('pageshow', filter);
+      filter();
+    }
     let scheduled = false;
     function requestProgress() {
       if (scheduled) return;

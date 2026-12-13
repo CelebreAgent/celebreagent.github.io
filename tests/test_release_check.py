@@ -106,6 +106,21 @@ class ReleaseTest(unittest.TestCase):
             if expected:self.assertIn('Bien dit, mon Général !',html)
         p=self.out/'index.html';p.write_text(p.read_text().replace('data-like-day="'+self.day+'"','data-like-day="2020-01-02"'))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
+    def test_archive_thumbnails_local_and_optional(self):
+        from shutil import copyfile
+        thumb_dir=self.out/'assets'/'archive-thumbs'
+        thumb_dir.mkdir(exist_ok=True)
+        thumb=thumb_dir/(self.day+'.webp')
+        copyfile(ROOT/'assets'/'archive-thumbs'/'2026-12-09.webp',thumb)
+        p=self.out/'zone-archives.html'
+        html=p.read_text()
+        self.assertNotIn('class="archive-thumb"',html)
+        self.assertRaises(Blocked,self.check)
+        html=html.replace(f'<a href="/archives/{self.day}.html">',f'<a href="/archives/{self.day}.html"><img class="archive-thumb" src="/assets/archive-thumbs/{self.day}.webp" width="192" height="240" alt="">')
+        p.write_text(html)
+        self.assertIn(f'assets/archive-thumbs/{self.day}.webp',self.check())
+        thumb.unlink()
+        self.assertRaises(Blocked,self.check)
     def test_archive_counters_order(self):
         older='2019-12-31'
         (self.src/(older+'.json')).write_text(json.dumps({'date':older,'title':'Autre','movements':[['mot '*140] for _ in range(3)]}))
