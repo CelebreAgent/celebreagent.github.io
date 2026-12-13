@@ -95,3 +95,13 @@ header nav{position:relative;z-index:3}
 .back-to-top svg{width:24px;height:24px}
 .back-to-top:focus-visible{outline:2px solid #2458c6;outline-offset:3px}
 @media(min-width:850px){.reading-float{right:max(16px,calc((100vw - 830px) / 2))}}
+
+/* LGH13 : deux commandes pour un seul lecteur, sans lecture automatique. */
+.reading-float{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.audio-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 12px;margin:12px 0 18px;font-family:system-ui,sans-serif}
+.audio-controls[hidden],.audio-controls audio{display:none}
+#audio-toggle{min-height:44px;padding:8px 15px;border:1px solid var(--lgh-muted);border-radius:24px;color:var(--lgh-muted);background:var(--lgh-paper);font:inherit;cursor:pointer}
+#audio-toggle:focus-visible{outline:2px solid #2458c6;outline-offset:3px}
+.audio-credit,#audio-status{font-size:.75rem;color:var(--lgh-muted)}
+#audio-status:empty{display:none}
+.audio-float{font-size:20px;line-height:1}

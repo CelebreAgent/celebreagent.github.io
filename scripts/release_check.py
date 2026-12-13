@@ -65,6 +65,13 @@ def inspect_site(folder,sha,dates,preview=True):
     expected=BASE_FILES|{f'archives/{d}.html' for d in dates}
     thumbs=files & {f'assets/archive-thumbs/{d}.webp' for d in dates}
     expected |= thumbs
+    audios=files & {f'assets/audio/{d}.mp3' for d in dates}
+    expected |= audios
+    for audio in audios:
+        p=folder/audio
+        need(0<p.stat().st_size<=12*1024*1024,'taille audio invalide')
+        with p.open('rb') as stream: prefix=stream.read(3)
+        need(prefix==b'ID3' or (len(prefix)==3 and prefix[0]==255 and prefix[1]&224==224),'signature MP3 invalide')
     for thumb in thumbs:validate_thumb(folder/thumb)
     if files & TEST_FILES:
         expected |= TEST_FILES
@@ -92,6 +99,11 @@ def inspect_site(folder,sha,dates,preview=True):
         need(parser.header_social_links==([] if preview else list(SOCIAL_LINKS)),'liens sociaux de l’en-tête inattendus ou manquants')
         need(parser.social_links==(list(SOCIAL_LINKS) if contact_allowed else []),'liens sociaux inattendus ou manquants')
         need("form-action 'none'" in page and 'formsubmit.co' not in page.lower() and ('frame-src https://tally.so' in page)==contact_allowed,'politique CSP contact inattendue')
+        audio_day=dates[0] if dates and path=='index.html' else Path(path).stem if path.startswith('archives/') else None
+        has_audio=bool(audio_day and f'assets/audio/{audio_day}.mp3' in audios)
+        need(re.findall(r'<audio id="discourse-audio" preload="none" src="([^"]+)"></audio>',page)==([f'/assets/audio/{audio_day}.mp3'] if has_audio else []),'audio de page divergent')
+        for marker in ('id="audio-toggle"','id="audio-float"','id="audio-controls"'):
+            need(page.count(marker)==int(has_audio),'commande audio inattendue')
         like_day=dates[0] if not preview and dates and path=='index.html' else Path(path).stem if not preview and path.startswith('archives/') else None
         markers=re.findall(r'data-like-day="([^"]+)"',page)
         need(markers==([like_day] if like_day else []),'date du compteur inattendue')

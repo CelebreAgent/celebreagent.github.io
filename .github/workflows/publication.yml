@@ -5,10 +5,14 @@ on:
       phase:
         description: Préparer (normal) ou déployer un SHA déjà préparé (automatique)
         type: choice
-        options: [prepare, deploy]
+        options: [prepare, deploy, audio]
         default: prepare
       date:
         description: Date ISO, vide pour aujourd'hui à Paris
+        type: string
+        required: false
+      audio_manifest:
+        description: Empreintes SHA256 des MP3 autorisés par LGH13 (JSON)
         type: string
         required: false
       expected_sha:
@@ -66,6 +70,41 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DAY: ${{ steps.prepare.outputs.day }}
           SHA: ${{ steps.prepare.outputs.sha }}
+        run: gh workflow run publication.yml --repo CelebreAgent/celebreagent.github.io --ref main -f phase=deploy -f date="$DAY" -f expected_sha="$SHA"
+  audio:
+    needs: guard
+    if: inputs.phase == 'audio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: lgh-production
+    permissions:
+      contents: write
+      actions: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+      - name: Synchroniser les audios approuvés
+        id: audio
+        env:
+          LGH_PUBLICATION_ENABLED: ${{ vars.LGH_PUBLICATION_ENABLED }}
+          LGH_REPO_PUBLIC: ${{ !github.event.repository.private }}
+          LGH_PUBLICATION_APPROVAL: ${{ secrets.LGH_PUBLICATION_APPROVAL }}
+          LGH_PROD_PROVIDER: ${{ secrets.LGH_PROD_PROVIDER }}
+          LGH_PROD_SERVICE_EMAIL: ${{ secrets.LGH_PROD_SERVICE_EMAIL }}
+          LGH_ARCHIVE_FOLDER: ${{ secrets.LGH_ARCHIVE_FOLDER }}
+          LGH_LEDGER_ID: ${{ secrets.LGH_LEDGER_ID }}
+          AUDIO_MANIFEST: ${{ inputs.audio_manifest }}
+        run: python -m scripts.audio_sync
+      - name: Actualiser les pages au SHA vérifié
+        if: steps.audio.outputs.dispatch == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAY: ${{ steps.audio.outputs.day }}
+          SHA: ${{ steps.audio.outputs.sha }}
         run: gh workflow run publication.yml --repo CelebreAgent/celebreagent.github.io --ref main -f phase=deploy -f date="$DAY" -f expected_sha="$SHA"
   build:
     needs: guard

@@ -69,6 +69,39 @@
       window.addEventListener('pageshow', syncBackToTop);
       syncBackToTop();
     }
+    const audio = document.getElementById('discourse-audio');
+    const audioControls = document.getElementById('audio-controls');
+    const audioToggle = document.getElementById('audio-toggle');
+    const audioFloat = document.getElementById('audio-float');
+    const audioStatus = document.getElementById('audio-status');
+    if (article && audio && audioControls && audioToggle && audioFloat && audioStatus) {
+      const title = article.querySelector('h1');
+      if (title) title.after(audioControls);
+      function syncAudio() {
+        const playing = !audio.paused && !audio.ended;
+        const label = playing ? 'Mettre en pause' : 'Écouter le Général';
+        const symbol = playing ? 'Ⅱ' : '▶';
+        for (const button of [audioToggle, audioFloat]) {
+          button.setAttribute('aria-label', label);
+          button.title = label;
+          button.querySelector('span[aria-hidden]').textContent = symbol;
+        }
+        audioToggle.querySelector('.audio-label').textContent = label;
+      }
+      async function toggleAudio() {
+        audioStatus.textContent = '';
+        if (!audio.paused && !audio.ended) { audio.pause(); return; }
+        try { await audio.play(); }
+        catch (_) { audioStatus.textContent = 'Lecture audio momentanément indisponible.'; syncAudio(); }
+      }
+      audioToggle.addEventListener('click', toggleAudio);
+      audioFloat.addEventListener('click', toggleAudio);
+      for (const event of ['play','pause','ended','playing']) audio.addEventListener(event,syncAudio);
+      audio.addEventListener('error', () => { audioStatus.textContent = 'Lecture audio momentanément indisponible.'; syncAudio(); });
+      audioControls.hidden = false;
+      audioFloat.hidden = false;
+      syncAudio();
+    }
     if (!tools || !select) return;
     if (article && article.querySelector('.date')) article.querySelector('.date').after(tools);
     tools.hidden = false;

@@ -25,7 +25,7 @@ jobs:
       github.ref == 'refs/heads/main' &&
       !github.event.repository.private &&
       vars.LGH_PUBLICATION_ENABLED == 'true' &&
-      (github.event_name == 'push' || github.event.issue.title == 'LGH06' || github.event.issue.title == 'LGH07' || startsWith(github.event.issue.title, 'LGH07 '))
+      (github.event_name == 'push' || github.event.issue.title == 'LGH06' || github.event.issue.title == 'LGH13' || github.event.issue.title == 'LGH07' || startsWith(github.event.issue.title, 'LGH07 '))
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -37,10 +37,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           TITLE: ${{ github.event.issue.title }}
+          AUDIO_MANIFEST: ${{ github.event.issue.body }}
         run: |
           set -euo pipefail
           repo=CelebreAgent/celebreagent.github.io
-          if [[ "$EVENT" == issues && ( "$TITLE" == LGH07 || "$TITLE" == 'LGH07 '* ) ]]; then
+          if [[ "$EVENT" == issues && "$TITLE" == LGH13 ]]; then
+            gh workflow run publication.yml --repo "$repo" --ref main -f phase=audio -f audio_manifest="$AUDIO_MANIFEST"
+          elif [[ "$EVENT" == issues && ( "$TITLE" == LGH07 || "$TITLE" == 'LGH07 '* ) ]]; then
             day=''
             if [[ "$TITLE" != LGH07 ]]; then
               day=${TITLE#LGH07 }
