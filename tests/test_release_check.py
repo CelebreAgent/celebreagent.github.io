@@ -94,6 +94,18 @@ class ReleaseTest(unittest.TestCase):
                     self.assertIn('href="'+url+'" rel="noreferrer" aria-label=',html.split('</header>',1)[0])
         p=self.out/'index.html';p.write_text(p.read_text().replace('</main>',f'<a href="{SOCIAL_LINKS[0]}" rel="noreferrer">Instagram</a></main>'))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
+    def test_smartphone_install_shortcut(self):
+        build_candidate(self.out,self.src,SHA,self.approval())
+        link='href="/zone-informations.html#installation-smartphone"'
+        for path in ('index.html','zone-archives.html','zone-informations.html',f'archives/{self.day}.html'):
+            html=(self.out/path).read_text()
+            self.assertEqual(html.count(link),1)
+            self.assertIn(link,html.split('</header>',1)[0])
+            self.assertIn('aria-label="Installer Le Général sur votre smartphone"',html)
+        info=self.out/'zone-informations.html'
+        self.assertIn('<h2 id="installation-smartphone">Le Général sur votre smartphone</h2>',info.read_text())
+        info.write_text(info.read_text().replace('id="installation-smartphone"','id="incorrect"'))
+        self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
     def test_public_back_to_top_on_discourses_only(self):
         build_candidate(self.out,self.src,SHA,self.approval())
         for p in self.out.rglob('*.html'):

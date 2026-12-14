@@ -108,3 +108,12 @@ header nav{position:relative;z-index:3}
 
 /* Menu LGH à quatre zones */
 nav{display:flex;background:#5e624b;justify-content:center}nav a{flex:1 1 0;min-width:0;max-width:275px;min-height:48px;display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fcfbf8;border-bottom:4px solid transparent;padding:8px 4px;font:600 clamp(.75rem,2.5vw,.95rem)/1.25 Arial,sans-serif;gap:6px}nav .nav-icon{width:18px;height:18px;flex-shrink:0}nav a span{text-align:center}nav a[aria-current=page]{border-bottom-color:#a13a32;background:#464a36}nav a:focus-visible{outline:2px solid #fcfbf8;outline-offset:-3px}@media(max-width:600px){nav a{max-width:none;flex-direction:column;gap:3px;padding:5px 2px;min-height:54px;font-size:clamp(.65rem,2.8vw,.8rem)}nav a span{max-width:100%;overflow-wrap:normal}}
+
+/* Raccourci installation : sous X, avec les mêmes cibles tactiles. */
+.header-social{display:grid;grid-template-columns:repeat(2,44px);grid-template-rows:repeat(2,44px)}
+.header-social .header-install{grid-column:2;grid-row:2}
+header:has(.masthead--social){--mast-height:max(calc(var(--mast-pad-top) + 88px),calc(var(--mast-font) * 1.5392 + var(--mast-pad-top) + var(--mast-pad-bottom)))}
+#installation-smartphone{scroll-margin-top:calc(230px + env(safe-area-inset-top,0px))}
+@media(max-width:600px){header:has(.masthead--social){--mast-height:max(88px,calc(var(--mast-font) * 1.5392 + var(--mast-pad-top) + var(--mast-pad-bottom)))}}
+@media(max-width:380px){header:has(.masthead--social){--mast-height:132px}.header-social{grid-template-columns:44px;grid-template-rows:repeat(3,44px)}.header-social .header-install{grid-column:1;grid-row:3}}
+@media(max-height:600px) and (min-width:381px){header:has(.masthead--social){--mast-height:88px}#installation-smartphone{scroll-margin-top:calc(180px + env(safe-area-inset-top,0px))}}

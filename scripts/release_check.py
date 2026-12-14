@@ -110,6 +110,10 @@ def inspect_site(folder,sha,dates,preview=True):
         page=(folder/path).read_text(encoding='utf-8'); parser=Links(contact_allowed); parser.feed(page)
         need(parser.contact_links==int(contact_allowed) and parser.fallback_links==int(contact_allowed),'contact inattendu ou manquant')
         need(parser.header_social_links==([] if preview else list(SOCIAL_LINKS)),'liens sociaux de l’en-tête inattendus ou manquants')
+        install_link = 'href="/zone-informations.html#installation-smartphone"'
+        need(page.count(install_link)==int(not preview),'raccourci installation absent ou dupliqué')
+        need(page.split('</header>',1)[0].count(install_link)==int(not preview),'raccourci installation hors en-tête')
+        need(page.count('id="installation-smartphone"')==int(contact_allowed),'ancre installation absente ou dupliquée')
         need(parser.social_links==(list(SOCIAL_LINKS) if contact_allowed else []),'liens sociaux inattendus ou manquants')
         need("form-action 'none'" in page and 'formsubmit.co' not in page.lower() and ('frame-src https://tally.so' in page)==contact_allowed,'politique CSP contact inattendue')
         audio_day=dates[0] if dates and path=='index.html' else Path(path).stem if path.startswith('archives/') else None
