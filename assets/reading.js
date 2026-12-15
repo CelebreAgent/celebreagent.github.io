@@ -24,6 +24,18 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshTheme(); });
   window.addEventListener('pageshow', refreshTheme);
   document.addEventListener('DOMContentLoaded', () => {
+    // Open only the explicitly requested information section, including the header shortcut.
+    function revealInfoSection() {
+      const section = document.getElementById(location.hash.slice(1));
+      if (!section || !section.matches('details.info-section')) return;
+      section.open = true;
+      section.scrollIntoView({block: 'start'});
+    }
+    if (document.querySelector('.info-sections')) {
+      window.addEventListener('hashchange', revealInfoSection);
+      window.addEventListener('pageshow', revealInfoSection);
+      revealInfoSection();
+    }
     const tools = document.getElementById('reading-tools');
     const select = document.getElementById('reading-theme');
     const small = document.getElementById('reading-smaller');

@@ -117,3 +117,16 @@ header:has(.masthead--social){--mast-height:max(calc(var(--mast-pad-top) + 88px)
 @media(max-width:600px){header:has(.masthead--social){--mast-height:max(88px,calc(var(--mast-font) * 1.5392 + var(--mast-pad-top) + var(--mast-pad-bottom)))}}
 @media(max-width:380px){header:has(.masthead--social){--mast-height:132px}.header-social{grid-template-columns:44px;grid-template-rows:repeat(3,44px)}.header-social .header-install{grid-column:1;grid-row:3}}
 @media(max-height:600px) and (min-width:381px){header:has(.masthead--social){--mast-height:88px}#installation-smartphone{scroll-margin-top:calc(180px + env(safe-area-inset-top,0px))}}
+
+/* Zone Informations : rubriques dépliantes natives, sans suivi ni état persistant. */
+.info-sections{border-top:1px solid var(--lgh-rule)}
+.info-section{border-bottom:1px solid var(--lgh-rule);scroll-margin-top:calc(22svh + 200px)}
+.info-section>summary{min-height:48px;padding:12px 4px;cursor:pointer;color:var(--lgh-title);font-weight:700;font-size:1.15rem;line-height:1.35;list-style-position:outside;margin-left:1.15em}
+.info-section>summary::marker{color:var(--lgh-muted);font-size:.85em}
+.info-section[open]>summary{color:var(--lgh-muted)}
+.info-body{padding:0 4px 16px}
+.info-body>p:first-child{margin-top:.45em}
+.info-body>p:last-child{margin-bottom:0}
+.info-body .social-links{margin-bottom:.5em}
+@media(max-width:430px){.info-section{scroll-margin-top:calc(20svh + 160px)}}
+@media(max-height:600px){.info-section{scroll-margin-top:calc(14svh + 145px)}}

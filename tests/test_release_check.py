@@ -103,9 +103,20 @@ class ReleaseTest(unittest.TestCase):
             self.assertIn(link,html.split('</header>',1)[0])
             self.assertIn('aria-label="Installer Le Général sur votre smartphone"',html)
         info=self.out/'zone-informations.html'
-        self.assertIn('<h2 id="installation-smartphone">Le Général sur votre smartphone</h2>',info.read_text())
+        self.assertIn('<details class="info-section" id="installation-smartphone"><summary>Le Général sur votre smartphone</summary>',info.read_text())
         info.write_text(info.read_text().replace('id="installation-smartphone"','id="incorrect"'))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day],False)
+    def test_information_sections_closed_and_ordered(self):
+        build_candidate(self.out,self.src,SHA,self.approval())
+        page=(self.out/'zone-informations.html').read_text()
+        self.assertEqual(re.findall(r'<details class="info-section" id="([^"]+)">',page),['mot-du-fondateur','a-propos','colonel-octet','installation-smartphone','social-title','contact'])
+        self.assertEqual(page.count('<details '),6)
+        self.assertEqual(page.count('</details>'),6)
+        self.assertEqual(page.count('<summary>'),6)
+        self.assertIn('Engagé à ma manière, chers compatriotes.',page)
+        self.assertIn('<p><strong>Le fondateur</strong></p>',page)
+        self.assertNotIn('Engagé à ma manière, chers compatriotes.',(self.out/'index.html').read_text())
+
     def test_public_back_to_top_on_discourses_only(self):
         build_candidate(self.out,self.src,SHA,self.approval())
         for p in self.out.rglob('*.html'):
