@@ -13,6 +13,7 @@ from scripts.prepare import Blocked, need, iso, read_ledger
 from scripts.public_candidate import build_candidate
 from scripts.release_check import verify_served, fetch_public, ORIGIN
 from scripts.thumbs import require_thumb
+from scripts.teachings import load_teachings, write_teaching
 from scripts.drive_check import get_token, snapshot, get_json, request, resource_id, SHEETS
 
 NOREPLY='367923940+CelebreAgent@users.noreply.github.com'
@@ -188,6 +189,12 @@ def run(phase,day):
     source=ROOT/'editions';existing,published,e=read_current(source,rows,docs,day)
     if day not in published:
         require_thumb(ROOT,day)
+    teaching_path=ROOT/'scripts'/'teachings.json'
+    teachings=load_teachings(teaching_path)
+    for d in existing:
+        message=docs[d][1].get('teaching')
+        if message is not None:
+            need(teachings.get(d)==message,'enseignement publié ou préparé différent de son archive')
     if phase=='prepare':
         if day in published:
             previous_verified(existing,published,rows,approval);print('Édition déjà publiée, état vérifié.');out('dispatch','false');return
@@ -197,8 +204,11 @@ def run(phase,day):
             if not served_equals(ROOT/'site',sha,days):previous_verified(existing,published,rows,approval)
         else:
             previous_verified(existing,published,rows,approval)
+            message=docs[day][1].get('teaching')
+            need(message is not None,'message essentiel validé absent de l’archive')
+            write_teaching(teaching_path,day,message)
             write_edition(source,e)
-            git('add','--','editions/'+day+'.json')
+            git('add','--','editions/'+day+'.json','scripts/teachings.json')
             git('-c','user.name=CelebreAgent','-c','user.email='+NOREPLY,'commit','-m','Publier Zone Grise '+day)
             new=head();need(git('log','-1','--format=%ae%n%ce').splitlines()==[NOREPLY,NOREPLY],'identité de commit incorrecte')
             remote_head(sha);git('push','origin','HEAD:refs/heads/main');remote_head(new);sha=new

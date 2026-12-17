@@ -1,12 +1,14 @@
 """LGH07 : contrôle de la compilation et de la version servie, sans écriture distante."""
 from hashlib import sha256
 from html.parser import HTMLParser
+from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import build_opener, HTTPRedirectHandler, Request
 import argparse, json, re
 from scripts.prepare import need, Blocked, iso
 from scripts.thumbs import validate_thumb
+from scripts.teachings import load_teachings
 
 ORIGIN = 'https://celebreagent.github.io'
 POLICY = 'https://docs.github.com/fr/site-policy'
@@ -142,6 +144,10 @@ def inspect_site(folder,sha,dates,preview=True):
             target=u.path.lstrip('/') or 'index.html'; need(target in files,'lien local cassé')
     listing=(folder/'zone-archives.html').read_text(encoding='utf-8')
     need(re.findall(r'href="/archives/(\d{4}-\d{2}-\d{2})\.html"',listing)==dates,'archives divergentes')
+    teachings=load_teachings()
+    teaching_dates=[d for d in dates if d in teachings]
+    need(re.findall(r'class="teaching-title" href="/archives/(\d{4}-\d{2}-\d{2})\.html#contenu"',listing)==teaching_dates,'enseignements divergents')
+    need(re.findall(r'<p class="teaching-message">(.*?)</p>',listing)==[escape(teachings[d]) for d in teaching_dates],'messages essentiels divergents')
     need(re.findall(r'src="/assets/archive-thumbs/(\d{4}-\d{2}-\d{2})\.webp"',listing)==[d for d in dates if f'assets/archive-thumbs/{d}.webp' in thumbs],'vignettes archives divergentes')
     for day in dates:
         need(f'datetime="{day}"' in (folder/f'archives/{day}.html').read_text(encoding='utf-8'),'date archive divergente')

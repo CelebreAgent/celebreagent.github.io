@@ -144,6 +144,11 @@
       search.closest('.archive-search').hidden = false;
       const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr');
       const groups = [...document.querySelectorAll('.archive-month')];
+      const teachingGroups = [...document.querySelectorAll('.teaching-month')];
+      const toggle = document.querySelector('.archive-views');
+      const discoursePanel = document.getElementById('archive-discourses');
+      const teachingPanel = document.getElementById('archive-teachings');
+      let teachingMode = false;
       const status = document.getElementById('archive-search-status');
       const filter = () => {
         const words = normalize(search.value).trim().split(/\s+/).filter(Boolean);
@@ -158,8 +163,36 @@
           }
           group.hidden = visible === 0;
         }
-        status.textContent = words.length ? (count ? count + ' discours trouvé' + (count > 1 ? 's' : '') : 'Aucun discours trouvé') : '';
+        let teachingCount = 0;
+        for (const group of teachingGroups) {
+          let visible = 0;
+          for (const item of group.querySelectorAll('tbody tr')) {
+            const value = normalize(item.textContent + ' ' + item.querySelector('time').dateTime);
+            item.hidden = !words.every(word => value.includes(word));
+            if (!item.hidden) { visible++; teachingCount++; }
+          }
+          group.hidden = visible === 0;
+        }
+        const n = teachingMode ? teachingCount : count;
+        const noun = teachingMode ? 'enseignement' : 'discours';
+        status.textContent = words.length ? (n ? n + ' ' + noun + (teachingMode && n > 1 ? 's' : '') + ' trouvé' + (n > 1 ? 's' : '') : 'Aucun ' + noun + ' trouvé') : '';
       };
+      if (toggle && discoursePanel && teachingPanel) {
+        const buttons = [...toggle.querySelectorAll('button')];
+        const selectView = mode => {
+          teachingMode = mode === 'archive-teachings';
+          discoursePanel.hidden = teachingMode;
+          teachingPanel.hidden = !teachingMode;
+          for (const button of buttons) button.setAttribute('aria-pressed', String(button.getAttribute('aria-controls') === mode));
+          search.placeholder = teachingMode ? 'Titre, date ou message…' : 'Titre ou date…';
+          const label = search.closest('.archive-search').querySelector('label');
+          label.textContent = teachingMode ? 'Rechercher un enseignement' : 'Rechercher un discours';
+          filter();
+        };
+        for (const button of buttons) button.addEventListener('click', () => selectView(button.getAttribute('aria-controls')));
+        toggle.hidden = false;
+        selectView('archive-discourses');
+      }
       search.addEventListener('input', filter);
       window.addEventListener('pageshow', filter);
       filter();

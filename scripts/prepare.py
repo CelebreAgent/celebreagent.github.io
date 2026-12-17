@@ -7,6 +7,7 @@ import json
 import re
 import unicodedata
 from scripts.build import SECTIONS, fr_date
+from scripts.teachings import validate_message
 
 HEADINGS = tuple(f'{n}. {s}' for n, s in zip(('I','II','III'), SECTIONS))
 HEADERS = {0:'Date édition (ISO)', 1:'Titre', 2:'Statut', 21:'Lien archive LGH04',
@@ -86,7 +87,10 @@ def parse_document(text, day, today=None):
     public = '\n'.join([title]+[p for m in moves for p in m])
     need(not re.search(r'https?://(?:docs|drive)\.google\.com|\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b|\b(?:BEGIN PRIVATE KEY|BEGIN RSA PRIVATE KEY)\b',public,re.I), 'référence privée potentielle dans le texte')
     approved_in_doc = 'validé' in status.casefold() and 'fondateur' in status.casefold() and not re.search(r'non validé|à valider|pas validé',status,re.I)
-    return {'date':day,'title':title,'movements':moves}, {'words':count,'sources':len(set(urls)),'founder_status':approved_in_doc}
+    report = {'words':count,'sources':len(set(urls)),'founder_status':approved_in_doc}
+    if any(re.match(r'^Message essentiel\s*:', line, re.I) for line in meta):
+        report['teaching'] = validate_message(field(meta,'Message essentiel'))
+    return {'date':day,'title':title,'movements':moves}, report
 
 
 def read_ledger(values, today=None):
