@@ -129,6 +129,17 @@ def previous_verified(existing, published, rows, approval, fetch=fetch_public):
             historical=json.loads(git('show',sha+':editions/2026-12-12.json'))
             need(historical==previous,'correction exceptionnelle : édition antérieure divergente')
             expected=article(previous)
+        # Douaumont, correction du 19 décembre autorisée pour cette seule version.
+        if expected not in page and day=='2026-12-19' and sha=='0333fca11bdd503f142be3ae1dfb15ccc3fa2c40':
+            if git('rev-parse','--is-shallow-repository')=='true':git('fetch','--unshallow','--no-tags','origin','main')
+            previous=json.loads(git('show',sha+':editions/2026-12-19.json'))
+            corrected=json.loads(json.dumps(previous))
+            paragraph=corrected['movements'][2][2]
+            original="Nous étions à peu près enveloppés."
+            need(paragraph.count(original)==1,'Passage de Douaumont introuvable')
+            corrected['movements'][2][2]=paragraph.replace(original,"De toutes parts, l'ennemi nous pressait. L'encerclement était presque achevé.")
+            need(corrected==existing[day],'Autre modification du discours de Douaumont')
+            expected=article(previous)
         need(page.count('<article>')==1 and page.count('</article>')==1 and expected in page,'discours public précédent divergent : '+path)
     listing=fetch('zone-archives.html').decode('utf-8')
     # Transition : la version antérieure utilisait une liste de discours.
