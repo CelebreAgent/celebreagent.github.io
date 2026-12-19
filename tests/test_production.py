@@ -65,14 +65,18 @@ class ProductionTest(unittest.TestCase):
     def test_staged_content_unchanged(self):
         with TemporaryDirectory(dir=ROOT) as td:
             p=Path(td);self.assertTrue(write_edition(p,E));self.assertFalse(write_edition(p,E));self.assertRaises(Blocked,write_edition,p,{**E,'title':'Modifié'})
-    def test_previous_and_public_version(self):
+    @patch('scripts.build.load_teachings',return_value={DAY:'Une leçon fictive pour tester la publication.'})
+    @patch('scripts.release_check.load_teachings',return_value={DAY:'Une leçon fictive pour tester la publication.'})
+    def test_previous_and_public_version(self,*mocks):
         with TemporaryDirectory(dir=ROOT) as td:
             p=Path(td);src=p/'input';src.mkdir();write_edition(src,E);out=p/'output';days=candidate(out,src,SHA,APPROVAL)
             fetch=lambda name:(out/name).read_bytes()
             self.assertTrue(served_equals(out,SHA,days,fetch));self.assertFalse(served_equals(out,SHA,days,lambda name:b'other'))
             r=raw()[1];r[2]='Publié';r[25]=SHA
             previous_verified({DAY:E},{DAY},{DAY:r},APPROVAL,fetch)
-    def test_previous_allows_presentation_only(self):
+    @patch('scripts.build.load_teachings',return_value={DAY:'Une leçon fictive pour tester la publication.'})
+    @patch('scripts.release_check.load_teachings',return_value={DAY:'Une leçon fictive pour tester la publication.'})
+    def test_previous_allows_presentation_only(self,*mocks):
         with TemporaryDirectory(dir=ROOT) as td:
             p=Path(td);src=p/'input';src.mkdir();write_edition(src,E);out=p/'output';candidate(out,src,SHA,APPROVAL)
             r=raw()[1];r[2]='Publié';r[25]=SHA

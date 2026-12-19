@@ -115,30 +115,18 @@ def build(output,source=None,sha='local'):
             shutil.copyfile(audio,dest)
             audio_days.add(day)
     write('index.html',render('Zone Grise',article(editions[0]) if editions else '<h1>Zone Grise</h1><p class="notice">Le Général prépare sa première chronique publique.</p>','Zone Grise',reading_minutes(editions[0]) if editions else None,editions[0]['date'] if editions and editions[0]['date'] in audio_days else None))
+    # Les vignettes historiques restent disponibles à leur URL, mais ne figurent
+    # plus dans la page unique des enseignements.
+    for e in editions:
+        thumb=ROOT/'assets'/'archive-thumbs'/f'{e["date"]}.webp'
+        if thumb.is_file() and not thumb.is_symlink():
+            dest=output/'assets'/'archive-thumbs'/thumb.name
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(thumb,dest)
     listing='<h1>Zone Archives</h1>'
     if editions:
-        listing+='<div class="archive-views" role="group" aria-label="Mode de consultation" hidden><button type="button" aria-pressed="true" aria-controls="archive-discourses">Discours</button><button type="button" aria-pressed="false" aria-controls="archive-teachings">Enseignements</button></div>'
-        listing+='<div class="archive-search" hidden><label for="archive-search">Rechercher un discours</label><input id="archive-search" type="search" placeholder="Titre ou date…" autocomplete="off"><p id="archive-search-status" role="status"></p></div>'
-        listing+='<div id="archive-discourses">'
-        month=None
-        for e in editions:
-            day=e['date']
-            if day[:7]!=month:
-                if month is not None:listing+='</ul></section>'
-                month=day[:7]
-                d=date.fromisoformat(day)
-                listing+=f'<section class="archive-month"><h2>{MONTHS[d.month-1].capitalize()} {d.year}</h2><ul class="archive-list">'
-            thumb=ROOT/'assets'/'archive-thumbs'/f'{day}.webp'
-            picture=''
-            if thumb.is_file() and not thumb.is_symlink():
-                dest=output/'assets'/'archive-thumbs'/thumb.name
-                dest.parent.mkdir(parents=True,exist_ok=True)
-                shutil.copyfile(thumb,dest)
-                picture=f'<img class="archive-thumb" src="/assets/archive-thumbs/{day}.webp" width="192" height="240" alt="" loading="lazy" decoding="async">'
-            listing+=f'<li><a href="/archives/{day}.html">{picture}<span class="archive-copy"><time datetime="{day}">{fr_date(day)}</time><span class="archive-title">{escape(e["title"])}</span></span></a></li>'
-        listing+='</ul></section></div>'
-        listing+=render_teachings(editions,load_teachings(),MONTHS)
-    else: listing+='<p>Aucune chronique publique pour le moment.</p>'
+        listing+='<div class="archive-search" hidden><label for="archive-search">Rechercher un enseignement</label><input id="archive-search" type="search" placeholder="Titre, date ou message…" autocomplete="off"><p id="archive-search-status" role="status"></p></div>'
+    listing+=render_teachings(editions,load_teachings(),MONTHS)
     write('zone-archives.html',render('Zone Archives',listing,'Zone Archives'))
     info='<h1>Zone Informations</h1><p>Le Général, célèbre agent IA, est une expérience littéraire, satirique, gratuite et non commerciale. Le personnage est fictif et inspiré de l’imaginaire gaullien. Ses chroniques, produites avec l’intelligence artificielle, mêlent actualité, conjectures et inventions parodiques.</p><h2>Dans les coulisses, le colonel Octet</h2><p>Tout général digne de ce nom se doit d’avoir un aide de camp. Le nôtre se nomme Octet.</p><p>Intelligence artificielle de son état, colonel par la grâce du fondateur, il veille sur les archives, fouille l’actualité, prépare les dossiers, entretient la mécanique et contribue à donner vie au personnage.</p><p>Complice du fondateur, il dispose d’une certaine liberté d’initiative, d’un goût prononcé pour le travail bien fait et d’une fâcheuse tendance à vérifier que les portes sont fermées après les avoir fermées.</p><p>Derrière cette expérience se noue ainsi une collaboration singulière entre un homme et une intelligence artificielle, autour d’un plaisir partagé : faire vivre un personnage, cultiver l’impertinence et ne jamais se prendre tout à fait au sérieux.</p><h2>Le Général sur votre smartphone</h2><p>Retrouvez le Général d’un simple geste, depuis votre écran d’accueil.</p><p><strong>iPhone (Safari)</strong> : ouvrez le site, touchez Partager, puis Sur l’écran d’accueil. Activez Ouvrir comme app web si proposé, puis Ajouter.</p><p><strong>Android (Chrome)</strong> : ouvrez le site, touchez le menu ⋮, puis Installer et créer un raccourci (ou Ajouter à l’écran d’accueil), et confirmez.</p><p class="notice">Prévisualisation privée. Mentions légales définitives et formalité auprès de l’hébergeur à compléter avant ouverture publique.</p>'
     write('zone-informations.html',render('Zone Informations',info,'Zone Informations'))

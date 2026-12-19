@@ -131,12 +131,7 @@ header:has(.masthead--social){--mast-height:max(calc(var(--mast-pad-top) + 88px)
 @media(max-width:430px){.info-section{scroll-margin-top:calc(20svh + 160px)}}
 @media(max-height:600px){.info-section{scroll-margin-top:calc(14svh + 145px)}}
 
-/* Zone Archives : modes de consultation et tableau des enseignements. */
-.reading-site .archive-views{display:flex;gap:4px;padding:4px;border:1px solid var(--lgh-rule);border-radius:8px;margin:0 0 16px}
-.reading-site .archive-views[hidden],.reading-site #archive-discourses[hidden],.reading-site #archive-teachings[hidden],.reading-site .teaching-month[hidden],.reading-site .teaching-month tr[hidden]{display:none}
-.reading-site .archive-views button{flex:1;min-width:0;min-height:44px;background:var(--lgh-paper);color:var(--lgh-title);border:1px solid transparent;border-radius:5px;font:600 14px/1.3 system-ui,sans-serif;cursor:pointer;padding:7px 4px}
-.reading-site .archive-views button[aria-pressed=true]{background:var(--lgh-muted);color:var(--lgh-paper)}
-.reading-site .archive-views button:focus-visible,.reading-site .teaching-title:focus-visible{outline:2px solid #2458c6;outline-offset:3px}
+/* Zone Archives : tableau unique des enseignements. */
 .reading-site #teachings-title{font:650 17px/1.4 system-ui,sans-serif;margin:0 0 16px}
 .reading-site .teaching-month{width:100%;table-layout:fixed;border-collapse:collapse;font:400 14px/1.5 system-ui,sans-serif;margin:0 0 24px;color:var(--lgh-ink)}
 .reading-site .teaching-month caption{text-align:left;font:650 13px/1.5 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--lgh-muted);padding:0 0 6px}
@@ -149,3 +144,7 @@ header:has(.masthead--social){--mast-height:max(calc(var(--mast-pad-top) + 88px)
 
 /* Célèbre Agent : logo d’origine, rendu blanc sur le bandeau kaki. */
 nav img.nav-icon{width:24px;height:24px;object-fit:contain;filter:brightness(0) invert(1)}
+
+.reading-site .teaching-month[hidden],.reading-site .teaching-month tr[hidden]{display:none}
+.reading-site .teaching-reaction{display:flex;width:max-content;margin:6px 0 0;align-items:center;font-size:12px}
+.reading-site .teaching-reaction svg{width:15px;height:15px}

@@ -131,7 +131,10 @@ def previous_verified(existing, published, rows, approval, fetch=fetch_public):
             expected=article(previous)
         need(page.count('<article>')==1 and page.count('</article>')==1 and expected in page,'discours public précédent divergent : '+path)
     listing=fetch('zone-archives.html').decode('utf-8')
-    need(re.findall(r'href="/archives/(\d{4}-\d{2}-\d{2})\.html"',listing)==days,'archives publiques précédentes divergentes')
+    # Transition : la version antérieure utilisait une liste de discours.
+    legacy=re.findall(r'href="/archives/(\d{4}-\d{2}-\d{2})\.html"',listing)
+    teaching_links=re.findall(r'class="teaching-title" href="/archives/(\d{4}-\d{2}-\d{2})\.html#contenu"',listing)
+    need((legacy==days) if legacy else (teaching_links==days),'archives publiques précédentes divergentes')
 
 
 def publication_values(raw, day, sha, now):

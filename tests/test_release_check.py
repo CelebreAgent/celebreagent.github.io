@@ -1,6 +1,7 @@
 import json, unittest, re
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from scripts.build import ROOT, build
 from scripts.release_check import inspect_site, verify_served, Blocked
 from scripts.rehearse import rehearse
@@ -12,6 +13,9 @@ class ReleaseTest(unittest.TestCase):
         self.tmp=TemporaryDirectory(dir=ROOT);self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name);self.src=self.root/'input';self.src.mkdir();self.out=self.root/'output'
         self.day='2020-01-01';(self.src/(self.day+'.json')).write_text(json.dumps({'date':self.day,'title':'Fictif','movements':[['mot '*140] for _ in range(3)]}))
+        teaching={'2020-01-01':'Une réflexion fictive sur la souveraineté.', '2019-12-31':'Une autre réflexion fictive sur la liberté.'}
+        for module in ('scripts.build','scripts.release_check'):
+            mock=patch(module+'.load_teachings',return_value=teaching);mock.start();self.addCleanup(mock.stop)
         build(self.out,self.src,SHA)
     def check(self):return inspect_site(self.out,SHA,[self.day])
     def test_valid(self):self.assertIn('archives/'+self.day+'.html',self.check())
@@ -175,12 +179,12 @@ class ReleaseTest(unittest.TestCase):
         p=self.out/'zone-archives.html'
         html=p.read_text()
         self.assertNotIn('class="archive-thumb"',html)
-        self.assertRaises(Blocked,self.check)
-        html=html.replace(f'<a href="/archives/{self.day}.html">',f'<a href="/archives/{self.day}.html"><img class="archive-thumb" src="/assets/archive-thumbs/{self.day}.webp" width="192" height="240" alt="">')
-        p.write_text(html)
         self.assertIn(f'assets/archive-thumbs/{self.day}.webp',self.check())
-        thumb.unlink()
+        p.write_text(html.replace(f'<a class="teaching-title" href="/archives/{self.day}.html#contenu">',f'<img class="archive-thumb" src="/assets/archive-thumbs/{self.day}.webp"><a class="teaching-title" href="/archives/{self.day}.html#contenu">'))
         self.assertRaises(Blocked,self.check)
+        p.write_text(html)
+        thumb.unlink()
+        self.assertNotIn(f'assets/archive-thumbs/{self.day}.webp',self.check())
     def test_archive_counters_order(self):
         older='2019-12-31'
         (self.src/(older+'.json')).write_text(json.dumps({'date':older,'title':'Autre','movements':[['mot '*140] for _ in range(3)]}))
@@ -189,11 +193,19 @@ class ReleaseTest(unittest.TestCase):
         p=self.out/'zone-archives.html';html=p.read_text()
         self.assertEqual(re.findall(r'data-archive-like-day="([^"]+)"',html),[self.day,older])
         self.assertNotIn('class="like-button"',html)
+        self.assertNotIn('archive-views',html)
+        self.assertNotIn('archive-discourses',html)
+        self.assertEqual(html.count('<p class="teaching-message">'),2)
+        self.assertRegex(html,r'</p><span class="archive-reaction teaching-reaction" data-archive-like-day="2020-01-01"')
         p.write_text(html.replace('data-archive-like-day="'+older+'"','data-archive-like-day="'+self.day+'"'))
         self.assertRaises(Blocked,inspect_site,self.out,SHA,[self.day,older],False)
+    def test_public_teaching_required(self):
+        with patch('scripts.build.load_teachings',return_value={}):
+            self.assertRaises(Blocked,build_candidate,self.out,self.src,SHA,self.approval())
     def test_likes_absent_preview(self):
         for p in self.out.rglob('*.html'):
             self.assertNotIn('data-like-day',p.read_text())
+            self.assertNotIn('data-archive-like-day',p.read_text())
     def test_public_candidate_blocked(self):
         for k in ('opening_approved','rights_checked'):
             a=self.approval();a[k]=False;self.assertRaises(Blocked,build_candidate,self.out,self.src,SHA,a)

@@ -143,56 +143,22 @@
     if (search) {
       search.closest('.archive-search').hidden = false;
       const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr');
-      const groups = [...document.querySelectorAll('.archive-month')];
-      const teachingGroups = [...document.querySelectorAll('.teaching-month')];
-      const toggle = document.querySelector('.archive-views');
-      const discoursePanel = document.getElementById('archive-discourses');
-      const teachingPanel = document.getElementById('archive-teachings');
-      let teachingMode = false;
+      const groups = [...document.querySelectorAll('.teaching-month')];
       const status = document.getElementById('archive-search-status');
       const filter = () => {
         const words = normalize(search.value).trim().split(/\s+/).filter(Boolean);
         let count = 0;
         for (const group of groups) {
           let visible = 0;
-          for (const item of group.querySelectorAll('li')) {
-            const copy = item.querySelector('.archive-copy');
-            const value = normalize(copy.textContent + ' ' + copy.querySelector('time').dateTime);
+          for (const item of group.querySelectorAll('tbody tr')) {
+            const value = normalize(item.querySelector('time').textContent + ' ' + item.querySelector('time').dateTime + ' ' + item.querySelector('.teaching-title').textContent + ' ' + item.querySelector('.teaching-message').textContent + ' ' + group.caption.textContent);
             item.hidden = !words.every(word => value.includes(word));
             if (!item.hidden) { visible++; count++; }
           }
           group.hidden = visible === 0;
         }
-        let teachingCount = 0;
-        for (const group of teachingGroups) {
-          let visible = 0;
-          for (const item of group.querySelectorAll('tbody tr')) {
-            const value = normalize(item.textContent + ' ' + item.querySelector('time').dateTime);
-            item.hidden = !words.every(word => value.includes(word));
-            if (!item.hidden) { visible++; teachingCount++; }
-          }
-          group.hidden = visible === 0;
-        }
-        const n = teachingMode ? teachingCount : count;
-        const noun = teachingMode ? 'enseignement' : 'discours';
-        status.textContent = words.length ? (n ? n + ' ' + noun + (teachingMode && n > 1 ? 's' : '') + ' trouvé' + (n > 1 ? 's' : '') : 'Aucun ' + noun + ' trouvé') : '';
+        status.textContent = words.length ? (count ? count + ' enseignement' + (count > 1 ? 's' : '') + ' trouvé' + (count > 1 ? 's' : '') : 'Aucun enseignement trouvé') : '';
       };
-      if (toggle && discoursePanel && teachingPanel) {
-        const buttons = [...toggle.querySelectorAll('button')];
-        const selectView = mode => {
-          teachingMode = mode === 'archive-teachings';
-          discoursePanel.hidden = teachingMode;
-          teachingPanel.hidden = !teachingMode;
-          for (const button of buttons) button.setAttribute('aria-pressed', String(button.getAttribute('aria-controls') === mode));
-          search.placeholder = teachingMode ? 'Titre, date ou message…' : 'Titre ou date…';
-          const label = search.closest('.archive-search').querySelector('label');
-          label.textContent = teachingMode ? 'Rechercher un enseignement' : 'Rechercher un discours';
-          filter();
-        };
-        for (const button of buttons) button.addEventListener('click', () => selectView(button.getAttribute('aria-controls')));
-        toggle.hidden = false;
-        selectView('archive-discourses');
-      }
       search.addEventListener('input', filter);
       window.addEventListener('pageshow', filter);
       filter();

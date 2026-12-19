@@ -152,12 +152,16 @@ def inspect_site(folder,sha,dates,preview=True):
             need(u.path.startswith('/') and '..' not in u.path.split('/'),'lien local invalide')
             target=u.path.lstrip('/') or 'index.html'; need(target in files,'lien local cassé')
     listing=(folder/'zone-archives.html').read_text(encoding='utf-8')
-    need(re.findall(r'href="/archives/(\d{4}-\d{2}-\d{2})\.html"',listing)==dates,'archives divergentes')
+    need(not re.search(r'archive-views|archive-discourses|class="archive-list"|class="archive-thumb"',listing),'ancienne liste ou onglets archives présents')
+    need(not re.findall(r'href="/archives/(\d{4}-\d{2}-\d{2})\.html"',listing),'ancienne liste archives présente')
     teachings=load_teachings()
     teaching_dates=[d for d in dates if d in teachings]
+    need(preview or teaching_dates==dates,'enseignement validé absent d’une édition publique')
     need(re.findall(r'class="teaching-title" href="/archives/(\d{4}-\d{2}-\d{2})\.html#contenu"',listing)==teaching_dates,'enseignements divergents')
     need(re.findall(r'<p class="teaching-message">(.*?)</p>',listing)==[escape(teachings[d]) for d in teaching_dates],'messages essentiels divergents')
-    need(re.findall(r'src="/assets/archive-thumbs/(\d{4}-\d{2}-\d{2})\.webp"',listing)==[d for d in dates if f'assets/archive-thumbs/{d}.webp' in thumbs],'vignettes archives divergentes')
+    need(not re.findall(r'src="/assets/archive-thumbs/(\d{4}-\d{2}-\d{2})\.webp"',listing),'vignettes affichées dans la liste des enseignements')
+    reactions=re.findall(r'<tr><td><time datetime="(\d{4}-\d{2}-\d{2})">.*?<p class="teaching-message">.*?</p><span class="archive-reaction teaching-reaction" data-archive-like-day="(\d{4}-\d{2}-\d{2})">.*?</span></span></td></tr>',listing)
+    need(reactions==([] if preview else [(d,d) for d in teaching_dates]),'compteur mal placé ou divergent sous un enseignement')
     for day in dates:
         need(f'datetime="{day}"' in (folder/f'archives/{day}.html').read_text(encoding='utf-8'),'date archive divergente')
     if dates:need(f'datetime="{dates[0]}"' in (folder/'index.html').read_text(encoding='utf-8'),'accueil divergent')

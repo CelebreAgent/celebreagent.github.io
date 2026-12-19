@@ -73,10 +73,10 @@ def build_candidate(output, source, sha, approval):
             text=text.replace('</article>','</article>'+reaction)
         if p.name=='zone-archives.html':
             def archive_reaction(match):
-                day=match.group(1)
-                return match.group(0)[:-9]+f'<span class="archive-reaction" data-archive-like-day="{day}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg><span class="like-count" aria-label="Nombre de marques d’appréciation">…</span></span></a></li>'
-            text,n=re.subn(r'<li><a href="/archives/(\d{4}-\d{2}-\d{2})\.html">.*?</a></li>',archive_reaction,text)
-            need(n==len(days),'compteurs archives incomplets')
+                day=match.group(2)
+                return match.group(1)+f'<span class="archive-reaction teaching-reaction" data-archive-like-day="{day}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg><span class="like-count" aria-label="Nombre de marques d’appréciation">…</span></span></td></tr>'
+            text,n=re.subn(r'(<tr><td><time datetime="(\d{4}-\d{2}-\d{2})">.*?<p class="teaching-message">.*?</p>)</td></tr>',archive_reaction,text)
+            need(n==len(days),'enseignement ou compteur archives manquant')
         if day or p.name=='zone-archives.html':
             text=text.replace("connect-src 'self';",f"connect-src 'self' {LIKES_ORIGIN};")
             version=sha256((output/'assets/likes.js').read_bytes()).hexdigest()[:16]

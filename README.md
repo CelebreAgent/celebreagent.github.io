@@ -51,3 +51,7 @@ Tests privés : simulation de la mise à jour et de la reprise, contrôle des ve
 ## Mise en production : suivi LGH.10 indépendant
 
 La décision du fondateur dissocie le dossier juridique du déploiement technique. `lgh10_closed` est un booléen informatif ; `false` ne bloque pas la publication et ne doit pas être remplacé par `true` sans accomplissement réel de la formalité. Les contrôles d’ouverture explicite, de droits des ressources, des validations par date, des identités, des secrets, du SHA et de la clôture restent inchangés. Cette adaptation ne constitue pas un constat de conformité juridique.
+
+## Zone Archives : page unique des enseignements
+
+Depuis le 19 décembre 2026, supprimer la liste des discours et les onglets. Afficher exclusivement les enseignements validés, regroupés par mois et classés du plus récent au plus ancien, avec date, titre cliquable vers le discours intégral et message essentiel. La recherche locale porte sur le titre, la date et le message. Le cœur et son total collectif en lecture seule figurent sous chaque message ; ils partagent le compteur de l’édition individuelle, indexé par sa date. Aucun compteur en prévisualisation, aucun nouveau suivi. Une édition publique sans enseignement est bloquée. Les fichiers historiques des vignettes restent accessibles et le processus LGH10/LGH07 est conservé, mais aucune vignette ne figure dans la Zone Archives. La maintenance ne réécrit ni les discours ni le registre LGH05.

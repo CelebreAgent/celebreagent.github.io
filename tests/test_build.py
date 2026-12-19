@@ -20,7 +20,10 @@ class BuildTest(unittest.TestCase):
             for day in ('2026-12-08','2026-12-09'):(src/f'{day}.json').write_text(json.dumps(self.example(day)))
             self.assertEqual(build(out,src),2)
             r=json.loads((out/'release.json').read_text());self.assertEqual(r['latest'],'2026-12-09');self.assertEqual(r['count'],2)
-            self.assertTrue((out/'archives/2026-12-08.html').is_file());self.assertIn('/archives/2026-12-09.html',(out/'zone-archives.html').read_text())
+            self.assertTrue((out/'archives/2026-12-08.html').is_file());self.assertIn('/archives/2026-12-09.html#contenu',(out/'zone-archives.html').read_text())
+            listing=(out/'zone-archives.html').read_text()
+            self.assertNotIn('archive-views',listing);self.assertNotIn('archive-discourses',listing)
+            self.assertIn('Rechercher un enseignement',listing)
     def test_reading_controls_preserve_article(self):
         from scripts.build import render, reading_minutes
         from hashlib import sha256
