@@ -31,6 +31,12 @@ class ReleaseTest(unittest.TestCase):
         self.assertIn('assets/mots-croises.html',self.check())
         p.write_text(p.read_text().replace('href="/zone-archives.html"','href="https://example.org/"'))
         self.assertRaises(Blocked,self.check)
+    def test_official_zone_grise_logo(self):
+        for path in ('index.html','zone-archives.html','zone-informations.html','assets/mots-croises.html','archives/'+self.day+'.html'):
+            page=(self.out/path).read_text()
+            self.assertEqual(page.count('src="/assets/logo-feuillet.png"'),1)
+        (self.out/'assets/logo-feuillet.png').write_bytes(b'invalid logo')
+        self.assertRaises(Blocked,self.check)
     def test_extra_file(self):
         (self.out/'secret.txt').write_text('fixture');self.assertRaises(Blocked,self.check)
     def test_wrong_sha(self):self.assertRaises(Blocked,inspect_site,self.out,'b'*40,[self.day])

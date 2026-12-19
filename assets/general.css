@@ -146,3 +146,6 @@ header:has(.masthead--social){--mast-height:max(calc(var(--mast-pad-top) + 88px)
 .reading-site .teaching-title:hover{text-decoration:underline;text-underline-offset:2px}
 .reading-site .teaching-message{font:400 14px/1.5 system-ui,sans-serif;margin:5px 0 0;color:var(--lgh-ink);text-align:left;overflow-wrap:anywhere}
 .reading-site .teaching-date-column{width:48px}
+
+/* Célèbre Agent : logo d’origine, rendu blanc sur le bandeau kaki. */
+nav img.nav-icon{width:24px;height:24px;object-fit:contain;filter:brightness(0) invert(1)}

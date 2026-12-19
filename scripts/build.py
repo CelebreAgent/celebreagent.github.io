@@ -13,7 +13,6 @@ ROOT = Path(__file__).resolve().parents[1]
 SECTIONS = ('La colère', 'Le mystère', 'Tout cela me rappelle…')
 NAV = (('Zone Grise','/'),('Zone Archives','/zone-archives.html'),('Zone Croisée','/assets/mots-croises.html'),('Zone Informations','/zone-informations.html'))
 NAV_ICONS = {
-    'Zone Grise': '<path d="M12 6c-3-3-7-3-10-2v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-3-1-7-1-10 2z"/><path d="M12 6v15"/>',
     'Zone Archives': '<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v12h14V8M9 12h6"/>',
     'Zone Croisée': '<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><path d="M3 3h6v6H3zM15 15h6v6h-6z" fill="currentColor" stroke="none"/>',
     'Zone Informations': '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
@@ -65,7 +64,11 @@ def audio_controls(day):
     return f'<div class="audio-controls" id="audio-controls" hidden><button type="button" id="audio-toggle" aria-label="Écouter le Général"><span aria-hidden="true">▶</span> <span class="audio-label">Écouter le Général</span></button><span class="audio-credit">Voix de synthèse : elevenlabs.io</span><span id="audio-status" role="status"></span><audio id="discourse-audio" preload="none" src="/assets/audio/{day}.mp3"></audio></div>'
 
 def navigation(active):
-    return ''.join(f'<a href="{href}"'+(' aria-current="page"' if name==active else '')+f'><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{NAV_ICONS[name]}</svg><span>{name}</span></a>' for name,href in NAV)
+    links=[]
+    for name,href in NAV:
+        icon = '<img class="nav-icon" src="/assets/logo-feuillet.png" width="24" height="24" alt="" aria-hidden="true">' if name=='Zone Grise' else f'<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{NAV_ICONS[name]}</svg>'
+        links.append(f'<a href="{href}"'+(' aria-current="page"' if name==active else '')+f'>{icon}<span>{name}</span></a>')
+    return ''.join(links)
 
 def render(title, content, active, minutes=None, audio_day=None):
     nav=navigation(active)

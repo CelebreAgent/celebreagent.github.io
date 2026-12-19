@@ -16,10 +16,12 @@ CONTACT = 'https://tally.so/embed/jeBxZR?alignLeft=1&hideTitle=1&transparentBack
 CONTACT_FALLBACK = 'https://tally.so/r/jeBxZR'
 SOCIAL_LINKS = ('https://www.instagram.com/celebreagent/', 'https://x.com/celebreagent')
 LIKES_ORIGIN = 'https://lgh-likes.celebreagent.workers.dev'
-BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manifest.webmanifest','release.json','robots.txt','.nojekyll','service-worker.js','assets/general.css','assets/general.webp','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/pwa.js','assets/likes.js','assets/reading.js'}
+BASE_FILES = {'index.html','zone-archives.html','zone-informations.html','manifest.webmanifest','release.json','robots.txt','.nojekyll','service-worker.js','assets/general.css','assets/general.webp','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/pwa.js','assets/likes.js','assets/reading.js','assets/logo-feuillet.png'}
 
 TEST_FILES = {'assets/test-lecture.html','assets/test-lecture.css','assets/test-lecture.js'}
 
+NAV_LOGO_PATH = '/assets/logo-feuillet.png'
+NAV_LOGO_SHA = '2118e5e2cc78eb4b7546aa372b1e5f3fdadc33fc709442d1ba052cb6030b852c'
 NAV_PATHS = ['/','/zone-archives.html','/assets/mots-croises.html','/zone-informations.html']
 CROSSWORD_FILES = {'assets/mots-croises.html','assets/mots-croises.css','assets/mots-croises.js','assets/mots-croises-editions.js'}
 
@@ -60,6 +62,10 @@ class Links(HTMLParser):
         if tag=='nav':self.in_nav=False
         if tag=='footer':self.in_footer=False
 
+def check_nav_logo(page):
+    logo = '<img class="nav-icon" src="'+NAV_LOGO_PATH+'" width="24" height="24" alt="" aria-hidden="true">'
+    need(page.count(logo)==1 and bool(re.search(r'<nav\b[^>]*>[^<]*<a href="/"(?: aria-current="page")?>'+re.escape(logo)+r'<span>Zone Grise</span></a>',page)),'logo Zone Grise absent ou déplacé')
+
 def inspect_site(folder,sha,dates,preview=True):
     folder=Path(folder); dates=list(dates)
     need(bool(re.fullmatch(r'[a-f0-9]{40}',sha)),'SHA invalide')
@@ -82,6 +88,7 @@ def inspect_site(folder,sha,dates,preview=True):
         expected |= TEST_FILES
     expected |= CROSSWORD_FILES
     need(files==expected,'fichiers compilés inattendus ou manquants')
+    need(sha256((folder/NAV_LOGO_PATH.lstrip('/')).read_bytes()).hexdigest()==NAV_LOGO_SHA,'logo Célèbre Agent divergent')
     release=json.loads((folder/'release.json').read_text(encoding='utf-8'))
     need(release=={'sha':sha,'latest':dates[0] if dates else None,'count':len(dates),'preview':preview},'release incohérente')
     manifest=json.loads((folder/'manifest.webmanifest').read_text(encoding='utf-8'))
@@ -97,7 +104,8 @@ def inspect_site(folder,sha,dates,preview=True):
             page=(folder/path).read_text(encoding='utf-8')
             parser=Links(); parser.feed(page)
             need('content="noindex, nofollow"' in page and "connect-src 'none'" in page and "form-action 'none'" in page,'isolation mots croisés absente')
-            need(parser.nav==NAV_PATHS and parser.links==['/assets/mots-croises.css?v=3',catalog_url,'/assets/mots-croises.js?v=3','/assets/general.webp']+NAV_PATHS,'liens mots croisés inattendus')
+            need(parser.nav==NAV_PATHS and parser.links==['/assets/mots-croises.css?v=4',catalog_url,'/assets/mots-croises.js?v=3','/assets/general.webp']+NAV_PATHS[:1]+[NAV_LOGO_PATH]+NAV_PATHS[1:],'liens mots croisés inattendus')
+            check_nav_logo(page)
             need(page.count('aria-current="page"')==1 and 'href="/assets/mots-croises.html" aria-current="page"' in page,'zone croisée active absente')
             need(not re.search(r'data-like-day|data-archive-like-day|tally\.so|service-worker',page),'interaction mots croisés inattendue')
             continue
@@ -132,6 +140,7 @@ def inspect_site(folder,sha,dates,preview=True):
         need(page.count(f'<script src="{likes_url}" defer></script>')==int(likes_enabled),'script compteur inattendu')
         need((f"connect-src 'self' {LIKES_ORIGIN};" in page)==likes_enabled,'politique CSP compteur inattendue')
         need(parser.nav==NAV_PATHS,'navigation inattendue')
+        check_nav_logo(page)
         need(page.count(f'<link rel="stylesheet" href="{css_url}">')==1,'version CSS absente ou divergente')
         need(page.count(f'<script src="{reading_url}"></script>')==1,'script lecture absent ou divergent')
         need(('content="noindex, nofollow"' in page)==preview,'indexation inattendue')
